@@ -362,6 +362,7 @@ fn config(tokens: &Tokens) -> ThemeConfig {
   colors.link = color(tokens.info);
   colors.primary = color(tokens.brass);
   colors.primary_foreground = color(tokens.brass_ink);
+  colors.switch = color(tokens.muted);
   colors.success = color(tokens.success);
   colors.warning = color(tokens.warning);
   colors.danger = color(tokens.danger);

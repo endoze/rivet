@@ -9,10 +9,12 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dialog::Dialog;
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::progress::Progress;
 use gpui_kit::component::{Disableable as _, Sizable as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::{
   AnyElement, App, ClickEvent, Context, Entity, InteractiveElement as _, IntoElement,
-  ParentElement as _, SharedString, Styled as _, TestSupportExt as _, WeakEntity, Window, div,
+  ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _,
+  TestSupportExt as _, WeakEntity, Window, div,
 };
 use rivet_core::install::Confirmation;
 use rivet_core::install_link::Linking;
@@ -42,7 +44,8 @@ pub(crate) enum Modal {
   /// the packages that need it too, whether to delete folders no package
   /// records, or why it cannot go ahead.
   Pending,
-  /// Offers to download the newer Rivet a check found.
+  /// Offers to download the newer Rivet a check found, then shows the
+  /// download and offers the restart into it.
   Updating,
   /// Offers to import r2modman's profiles of the open game.
   R2modman,
@@ -76,8 +79,9 @@ pub(crate) fn wanted_modal(state: &State, shown: Option<Modal>) -> Option<Modal>
     .r2modman
     .as_ref()
     .is_some_and(|r2modman| r2modman.offer.is_some());
-  let updating = matches!(state.self_update.stage, Stage::Offered(_))
-    && !(r2modman && shown == Some(Modal::R2modman));
+  let offered = matches!(state.self_update.stage, Stage::Offered(_));
+  let updating =
+    state.self_update.wants_modal() && !(offered && r2modman && shown == Some(Modal::R2modman));
 
   if state.closing.is_some() {
     Some(Modal::Closing)
@@ -383,38 +387,165 @@ fn deleting(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
   }
 }
 
-/// The modal offering the newer Rivet a check found, beside the version
-/// running.
+/// The modal that keeps Rivet current, from the offer of the newer Rivet a
+/// check found to the restart into it. It offers the release beside the
+/// version running, then shows the download with only Cancel to leave it,
+/// then offers the restart, enabled once nothing is running, or says why the
+/// release could not be had. While Rivet restarts it shows that and cannot be
+/// closed.
 fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -> Dialog {
   move |dialog, _, cx| {
-    let offered = shell.upgrade().and_then(|shell| {
-      let update = &shell.read(cx).state.self_update;
-
-      match &update.stage {
-        Stage::Offered(found) => Some((found.version.clone(), update.running.clone())),
-        _ => None,
-      }
-    });
-    let Some((version, running)) = offered else {
+    let Some(this) = shell.upgrade() else {
       return dialog;
     };
-    let frame = Frame {
-      title: text::rivet_offered(&version),
-      id: "rivet-update-dialog",
-      body: vec![text::rivet_offer_detail(&running).into_any_element()],
-      cancel: "decline-rivet-update",
-      cancel_label: text::NOT_NOW,
-      dismissed: Msg::UpdateRivetDismissed,
-      actions: vec![
-        Button::new("accept-rivet-update")
-          .label(text::UPDATE)
-          .primary()
-          .on_click(send(&shell, Msg::UpdateRivetConfirmed)),
-      ],
+    let state = &this.read(cx).state;
+    let update = &state.self_update;
+    let can_restart = state.can_restart_to_update();
+    let palette = Palette::new(cx);
+    let frame =
+      |title: String, body: Vec<AnyElement>, cancel, cancel_label, dismissed, actions| Frame {
+        title,
+        id: "rivet-update-dialog",
+        body,
+        cancel,
+        cancel_label,
+        dismissed,
+        actions,
+      };
+    let frame = match &update.stage {
+      Stage::Offered(found) => frame(
+        text::rivet_offered(&found.version),
+        vec![text::rivet_offer_detail(&update.running).into_any_element()],
+        "decline-rivet-update",
+        text::NOT_NOW,
+        Msg::UpdateRivetDismissed,
+        vec![
+          Button::new("accept-rivet-update")
+            .label(text::UPDATE)
+            .primary()
+            .on_click(send(&shell, Msg::UpdateRivetConfirmed)),
+        ],
+      ),
+      Stage::Downloading {
+        download,
+        received,
+        total,
+        cancelling,
+      } => {
+        let share = total
+          .filter(|total| *total > 0)
+          .map(|total| (*received as f32 / total as f32 * 100.).min(100.));
+        let progress = Progress::new("rivet-download-progress")
+          .value(share.unwrap_or(0.))
+          .loading(share.is_none())
+          .color(palette.info);
+        let said = if *cancelling {
+          text::CANCELLING_DOWNLOAD.to_string()
+        } else {
+          text::rivet_downloaded_so_far(*received, *total)
+        };
+
+        let frame = frame(
+          text::rivet_downloading_title(&download.found.version),
+          vec![
+            progress.into_any_element(),
+            div()
+              .id("rivet-download-said")
+              .text_small()
+              .tabular()
+              .text_color(palette.muted_text)
+              .aria_label(said.clone())
+              .child(said)
+              .test_support()
+              .into_any_element(),
+          ],
+          "cancel-rivet-download",
+          text::CANCEL,
+          Msg::RivetDownloadCancelPressed,
+          Vec::new(),
+        );
+
+        return lock(frame.fill(dialog, &shell));
+      }
+      Stage::Ready { version, .. } => {
+        let waiting = (!can_restart).then(|| {
+          div()
+            .id("restart-waiting")
+            .text_small()
+            .text_color(palette.muted_text)
+            .child(text::RESTART_WAITING)
+            .test_support()
+            .into_any_element()
+        });
+
+        frame(
+          text::rivet_ready(version),
+          std::iter::once(text::RIVET_READY_DETAIL.into_any_element())
+            .chain(waiting)
+            .collect(),
+          "restart-later",
+          text::LATER,
+          Msg::UpdateRivetDismissed,
+          vec![
+            Button::new("restart-to-update")
+              .label(text::RESTART_NOW)
+              .primary()
+              .disabled(!can_restart)
+              .on_click(send(&shell, Msg::RestartToUpdatePressed)),
+          ],
+        )
+      }
+      Stage::Unwritable { version, page, .. } => {
+        let page = page.clone();
+
+        frame(
+          text::rivet_out(version),
+          vec![text::UNWRITABLE.into_any_element()],
+          "close-rivet-update",
+          text::CLOSE,
+          Msg::UpdateRivetDismissed,
+          vec![
+            Button::new("open-release-page")
+              .label(text::OPEN_RELEASE_PAGE)
+              .primary()
+              .on_click(send(&shell, Msg::LinkClicked(page))),
+          ],
+        )
+      }
+      Stage::DownloadFailed { version, failure } => frame(
+        text::DOWNLOAD_FAILED_TITLE.to_string(),
+        vec![text::download_failed(version, failure).into_any_element()],
+        "close-rivet-update",
+        text::CLOSE,
+        Msg::UpdateRivetDismissed,
+        Vec::new(),
+      ),
+      Stage::Restarting { version, .. } => {
+        return lock(dialog)
+          .title(SharedString::from(text::rivet_restarting(version)))
+          .child(
+            div()
+              .id("rivet-update-dialog")
+              .child(text::RESTARTING_DETAIL)
+              .test_support(),
+          );
+      }
+      Stage::Idle | Stage::Checking { .. } | Stage::UpToDate | Stage::CheckFailed(_) => {
+        return dialog;
+      }
     };
 
     frame.fill(dialog, &shell)
   }
+}
+
+/// `dialog` with Escape, its close button, and a click outside it doing
+/// nothing, so only its own buttons can close it.
+fn lock(dialog: Dialog) -> Dialog {
+  dialog
+    .close_button(false)
+    .keyboard(false)
+    .overlay_closable(false)
 }
 
 /// The modal asking to confirm an install: the version to install, the
@@ -1142,6 +1273,27 @@ mod tests {
       wanted_modal(&offered(offering(false, false, false)), None),
       Some(Modal::Updating)
     );
+  }
+
+  #[test]
+  fn a_downloaded_rivet_wants_its_modal_until_put_off() {
+    let mut state = pending(false, false, false);
+
+    state.self_update.stage = Stage::Ready {
+      version: "0.3.0".to_string(),
+      file: "/opt/rivet/rivet.new".into(),
+      later: false,
+    };
+
+    assert_eq!(wanted_modal(&state, None), Some(Modal::Updating));
+
+    state.self_update.stage = Stage::Ready {
+      version: "0.3.0".to_string(),
+      file: "/opt/rivet/rivet.new".into(),
+      later: true,
+    };
+
+    assert_eq!(wanted_modal(&state, None), None);
   }
 
   #[test]

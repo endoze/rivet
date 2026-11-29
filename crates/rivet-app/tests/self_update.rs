@@ -1,8 +1,8 @@
-use futures::channel::mpsc::unbounded;
+use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext, WindowOptions};
 use rivet_app::Shell;
-use rivet_core::self_update::{Asset, Release};
+use rivet_core::self_update::{Asset, DownloadFailure, Release};
 use rivet_core::settings::{GameSettings, Settings};
 use rivet_core::{Command, Msg, State};
 use std::path::PathBuf;
@@ -120,8 +120,127 @@ fn turning_down_a_newer_rivet_downloads_nothing(cx: &mut TestAppContext) {
   );
 }
 
+/// A window running Rivet 0.2.0 with Valheim set up, a newer Rivet offered
+/// by the check on start and gone ahead with, and the commands sent so far
+/// drained.
+fn downloading(
+  cx: &mut TestAppContext,
+) -> (
+  AnyWindowHandle,
+  UnboundedSender<Msg>,
+  UnboundedReceiver<Command>,
+) {
+  cx.update(gpui_kit::init);
+
+  let (commands, mut sent) = unbounded::<Command>();
+  let (answers, inbox) = unbounded::<Msg>();
+  let state = running_0_2_0();
+  let (window, _) = cx.update(|cx| {
+    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
+    })
+    .expect("open test window")
+  });
+  let settings = Settings {
+    update_automatically: true,
+    last_game: Some("valheim".to_string()),
+    games: [("valheim".to_string(), GameSettings::new("/games/Valheim"))].into(),
+    ..Settings::default()
+  };
+
+  answers
+    .unbounded_send(Msg::SettingsLoaded(Ok(settings)))
+    .unwrap();
+  cx.run_until_parked();
+  answers.unbounded_send(newer_found()).unwrap();
+  cx.run_until_parked();
+  click(cx, window, "accept-rivet-update");
+  std::iter::from_fn(|| sent.try_recv().ok()).for_each(drop);
+
+  (window, answers, sent)
+}
+
 #[gpui_kit::test]
-fn settings_check_for_a_newer_rivet_and_the_status_bar_restarts_into_it(cx: &mut TestAppContext) {
+fn the_download_stays_in_its_modal_and_escape_leaves_it_open(cx: &mut TestAppContext) {
+  let (window, answers, _sent) = downloading(cx);
+
+  assert!(shows(cx, window, "rivet-download-progress"));
+
+  answers
+    .unbounded_send(Msg::RivetDownloadProgress {
+      received: 450,
+      total: Some(1000),
+    })
+    .unwrap();
+  cx.run_until_parked();
+
+  assert_eq!(
+    cx.update_window(window, |_, window, cx| {
+      window.render_frame(cx);
+      window.press("escape", cx);
+      window.render_frame(cx);
+      window
+        .find("rivet-download-said")
+        .label()
+        .map(str::to_string)
+    })
+    .unwrap()
+    .as_deref(),
+    Some("45%"),
+    "escape closed the download"
+  );
+  assert!(
+    !shows(cx, window, "rivet-update"),
+    "the download is still in the status bar"
+  );
+}
+
+#[gpui_kit::test]
+fn putting_off_the_restart_leaves_it_in_settings(cx: &mut TestAppContext) {
+  let (window, answers, _sent) = downloading(cx);
+
+  answers
+    .unbounded_send(Msg::RivetDownloaded(Ok(PathBuf::from(
+      "/opt/rivet/rivet.new",
+    ))))
+    .unwrap();
+  cx.run_until_parked();
+
+  assert!(
+    shows(cx, window, "restart-to-update"),
+    "the downloaded Rivet's modal offers no restart"
+  );
+
+  click(cx, window, "restart-later");
+
+  assert!(
+    !shows(cx, window, "rivet-update-dialog"),
+    "Later left the modal open"
+  );
+
+  click(cx, window, "open-settings");
+
+  assert!(shows(cx, window, "settings-restart-to-update"));
+}
+
+#[gpui_kit::test]
+fn a_failed_download_says_why_in_its_modal_until_closed(cx: &mut TestAppContext) {
+  let (window, answers, _sent) = downloading(cx);
+
+  answers
+    .unbounded_send(Msg::RivetDownloaded(Err(DownloadFailure::Mismatch)))
+    .unwrap();
+  cx.run_until_parked();
+
+  assert!(shows(cx, window, "close-rivet-update"));
+
+  click(cx, window, "close-rivet-update");
+
+  assert!(!shows(cx, window, "rivet-update-dialog"));
+}
+
+#[gpui_kit::test]
+fn settings_check_for_a_newer_rivet_and_its_modal_restarts_into_it(cx: &mut TestAppContext) {
   cx.update(gpui_kit::init);
 
   let (commands, mut sent) = unbounded::<Command>();
@@ -189,7 +308,7 @@ fn settings_check_for_a_newer_rivet_and_the_status_bar_restarts_into_it(cx: &mut
   ));
   assert!(
     shows(cx, window, "cancel-rivet-download"),
-    "the download is not in the status bar"
+    "the download left its modal"
   );
 
   answers

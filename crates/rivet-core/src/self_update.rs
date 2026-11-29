@@ -142,11 +142,26 @@ pub enum Stage {
     cancelling: bool,
   },
   /// A newer release, this version, is downloaded to `file`, waiting for the
-  /// user to restart into it.
-  Ready { version: String, file: PathBuf },
+  /// user to restart into it. `later` once the user put the restart off.
+  Ready {
+    version: String,
+    file: PathBuf,
+    later: bool,
+  },
   /// A newer release, this version, is out, but Rivet cannot replace itself
-  /// where it is installed; its page is at `page`.
-  Unwritable { version: String, page: String },
+  /// where it is installed; its page is at `page`. `seen` once the user
+  /// closed what said so.
+  Unwritable {
+    version: String,
+    page: String,
+    seen: bool,
+  },
+  /// A newer release, this version, could not be downloaded, and nothing of
+  /// it was kept.
+  DownloadFailed {
+    version: String,
+    failure: DownloadFailure,
+  },
   /// Restarting into the release in `file`: waiting for settings saves when
   /// `replacing` is false, and replacing the program once they are written.
   Restarting {
@@ -187,8 +202,27 @@ impl SelfUpdate {
   pub fn can_check(&self) -> bool {
     matches!(
       self.stage,
-      Stage::Idle | Stage::UpToDate | Stage::CheckFailed(_) | Stage::Unwritable { .. }
+      Stage::Idle
+        | Stage::UpToDate
+        | Stage::CheckFailed(_)
+        | Stage::Unwritable { .. }
+        | Stage::DownloadFailed { .. }
     )
+  }
+
+  /// Whether the update modal has something to show: the offer, the
+  /// download, the downloaded release until it is put off, the restart, or
+  /// why the release could not be had until that is closed.
+  pub fn wants_modal(&self) -> bool {
+    match self.stage {
+      Stage::Offered(_)
+      | Stage::Downloading { .. }
+      | Stage::Restarting { .. }
+      | Stage::DownloadFailed { .. } => true,
+      Stage::Ready { later, .. } => !later,
+      Stage::Unwritable { seen, .. } => !seen,
+      Stage::Idle | Stage::Checking { .. } | Stage::UpToDate | Stage::CheckFailed(_) => false,
+    }
   }
 }
 
@@ -324,11 +358,18 @@ pub(crate) fn confirmed(state: &mut State) -> Vec<Effect> {
   vec![Effect::Run(Command::DownloadRivet(download))]
 }
 
-/// Turns down the release a check offered: nothing downloads, and the next
-/// check offers it again.
+/// Closes the update modal. Turning down the offer downloads nothing, and the
+/// next check offers it again. A downloaded release waits for Restart to
+/// update in settings. A release Rivet cannot install or download is
+/// forgotten until the next check.
 pub(crate) fn dismissed(state: &mut State) -> Vec<Effect> {
-  if matches!(state.self_update.stage, Stage::Offered(_)) {
-    state.self_update.stage = Stage::Idle;
+  let stage = &mut state.self_update.stage;
+
+  match stage {
+    Stage::Offered(_) | Stage::DownloadFailed { .. } => *stage = Stage::Idle,
+    Stage::Ready { later, .. } => *later = true,
+    Stage::Unwritable { seen, .. } => *seen = true,
+    _ => {}
   }
 
   Vec::new()
@@ -391,9 +432,9 @@ pub(crate) fn cancel_pressed(state: &mut State) -> Vec<Effect> {
 }
 
 /// Applies the end of a download: a build checked against its checksum waits
-/// for a restart, and anything else is reported in one line, except a
-/// cancel. When Rivet cannot write where it is installed, the release's page
-/// is offered instead.
+/// for a restart, and anything else but a cancel says why it failed. When
+/// Rivet cannot write where it is installed, the release's page is offered
+/// instead.
 pub(crate) fn downloaded(
   state: &mut State,
   result: Result<PathBuf, DownloadFailure>,
@@ -403,41 +444,29 @@ pub(crate) fn downloaded(
   };
   let Found { version, page, .. } = download.found.clone();
 
-  match result {
-    Ok(file) => {
-      state.self_update.stage = Stage::Ready { version, file };
+  state.self_update.stage = match result {
+    Ok(file) => Stage::Ready {
+      version,
+      file,
+      later: false,
+    },
+    Err(DownloadFailure::Unwritable) => Stage::Unwritable {
+      version,
+      page,
+      seen: false,
+    },
+    Err(DownloadFailure::Cancelled) => Stage::Idle,
+    Err(failure) => Stage::DownloadFailed { version, failure },
+  };
 
-      Vec::new()
-    }
-    Err(DownloadFailure::Unwritable) => {
-      state.self_update.stage = Stage::Unwritable {
-        version: version.clone(),
-        page: page.clone(),
-      };
-
-      vec![Effect::Notify(Notice::RivetUnwritable { version, page })]
-    }
-    Err(DownloadFailure::Cancelled) => {
-      state.self_update.stage = Stage::Idle;
-
-      Vec::new()
-    }
-    Err(failure) => {
-      state.self_update.stage = Stage::Idle;
-
-      vec![Effect::Notify(Notice::RivetDownloadFailed {
-        version,
-        failure,
-      })]
-    }
-  }
+  Vec::new()
 }
 
 /// Restarts into the downloaded release, unless an operation is running or
 /// waiting or a game is being started. Settings not yet saved are saved
 /// first.
 pub(crate) fn restart_pressed(state: &mut State) -> Vec<Effect> {
-  let Stage::Ready { version, file } = &state.self_update.stage else {
+  let Stage::Ready { version, file, .. } = &state.self_update.stage else {
     return Vec::new();
   };
 
@@ -957,7 +986,28 @@ mod tests {
   }
 
   #[test]
-  fn a_build_that_does_not_match_its_checksum_is_reported_in_one_notice() {
+  fn the_update_modal_stays_up_from_the_offer_through_the_download() {
+    let (mut state, _) = started(true);
+
+    assert!(!state.self_update.wants_modal());
+
+    update(
+      &mut state,
+      Msg::RivetReleasesFetched(Ok(vec![release("v0.3.0")])),
+    );
+
+    assert!(state.self_update.wants_modal(), "the offer wants no modal");
+
+    update(&mut state, Msg::UpdateRivetConfirmed);
+
+    assert!(
+      state.self_update.wants_modal(),
+      "the download wants no modal"
+    );
+  }
+
+  #[test]
+  fn a_build_that_does_not_match_its_checksum_says_why_until_closed() {
     let mut state = downloading();
 
     let effects = update(
@@ -965,18 +1015,24 @@ mod tests {
       Msg::RivetDownloaded(Err(DownloadFailure::Mismatch)),
     );
 
+    assert_eq!(effects, vec![]);
     assert_eq!(
-      effects,
-      vec![Effect::Notify(Notice::RivetDownloadFailed {
+      state.self_update.stage,
+      Stage::DownloadFailed {
         version: "0.3.0".to_string(),
         failure: DownloadFailure::Mismatch,
-      })]
+      }
     );
+    assert!(state.self_update.wants_modal());
+    assert!(state.self_update.can_check());
+
+    update(&mut state, Msg::UpdateRivetDismissed);
+
     assert_eq!(state.self_update.stage, Stage::Idle);
   }
 
   #[test]
-  fn rivet_unable_to_write_where_it_is_installed_links_to_the_release() {
+  fn rivet_unable_to_write_where_it_is_installed_offers_the_release_until_closed() {
     let mut state = downloading();
     let page = "https://github.com/endoze/rivet/releases/tag/v0.3.0".to_string();
 
@@ -985,20 +1041,28 @@ mod tests {
       Msg::RivetDownloaded(Err(DownloadFailure::Unwritable)),
     );
 
+    assert_eq!(effects, vec![]);
     assert_eq!(
-      effects,
-      vec![Effect::Notify(Notice::RivetUnwritable {
+      state.self_update.stage,
+      Stage::Unwritable {
         version: "0.3.0".to_string(),
         page: page.clone(),
-      })]
+        seen: false,
+      }
     );
+    assert!(state.self_update.wants_modal());
+
+    update(&mut state, Msg::UpdateRivetDismissed);
+
     assert_eq!(
       state.self_update.stage,
       Stage::Unwritable {
         version: "0.3.0".to_string(),
         page,
+        seen: true,
       }
     );
+    assert!(!state.self_update.wants_modal());
   }
 
   /// A state with Rivet 0.3.0 downloaded to `/opt/rivet/rivet.new`.
@@ -1029,9 +1093,26 @@ mod tests {
       Stage::Ready {
         version: "0.3.0".to_string(),
         file: PathBuf::from("/opt/rivet/rivet.new"),
+        later: false,
       }
     );
     assert!(state.can_restart_to_update());
+    assert!(state.self_update.wants_modal());
+  }
+
+  #[test]
+  fn putting_the_restart_off_closes_the_modal_and_keeps_the_build() {
+    let mut state = ready();
+
+    let effects = update(&mut state, Msg::UpdateRivetDismissed);
+
+    assert_eq!(effects, vec![]);
+    assert!(!state.self_update.wants_modal());
+    assert!(state.can_restart_to_update());
+    assert_eq!(
+      update(&mut state, Msg::RestartToUpdatePressed),
+      vec![replace()]
+    );
   }
 
   #[test]

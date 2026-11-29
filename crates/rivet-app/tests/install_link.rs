@@ -1,6 +1,8 @@
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext, WindowOptions};
+use gpui_kit::{
+  AnyWindowHandle, AppContext as _, ScrollDelta, TestAppContext, WindowOptions, point, px,
+};
 use rivet_app::Shell;
 use rivet_core::browse::Index;
 use rivet_core::handoff::Request;
@@ -173,6 +175,14 @@ fn settings_turn_opening_install_links_in_rivet_on(cx: &mut TestAppContext) {
     Some(false)
   );
 
+  cx.update_window(window, |_, window, cx| {
+    window.scroll(
+      "settings-page",
+      ScrollDelta::Pixels(point(px(0.), px(-2000.))),
+      cx,
+    );
+  })
+  .unwrap();
   click(cx, window, "install-links");
 
   let commands = drain(&mut sent);

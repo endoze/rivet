@@ -32,10 +32,10 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
   Anchor, AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, ClickEvent, ClipboardItem,
-  Context, DEFAULT_WINDOW_SIZE, Div, ElementId, Entity, FontWeight, Hsla, InteractiveElement as _,
-  IntoElement, ParentElement as _, PathPromptOptions, Pixels, Render, SharedString, Size, Stateful,
-  StatefulInteractiveElement as _, Styled as _, StyledImage as _, Subscription, Task,
-  TestSupportExt as _, WeakEntity, Window, div, img, uniform_list,
+  Context, DEFAULT_WINDOW_SIZE, Div, ElementId, Entity, FocusHandle, FontWeight, Hsla,
+  InteractiveElement as _, IntoElement, ParentElement as _, PathPromptOptions, Pixels, Render,
+  SharedString, Size, Stateful, StatefulInteractiveElement as _, Styled as _, StyledImage as _,
+  Subscription, Task, TestSupportExt as _, WeakEntity, Window, div, img, uniform_list,
 };
 use icons::IconCache;
 use modal::Modal;
@@ -432,8 +432,7 @@ impl Shell {
   }
 
   /// `notice` as a toast: an icon and outline for its level, its headline,
-  /// its detail, and a button opening its link if it has one. Errors and
-  /// toasts with a link stay until closed, and the rest go on their own.
+  /// and its detail. Errors stay until closed, and the rest go on their own.
   /// Toasts rise in the bottom corner above the status bar, clear of the
   /// buttons along the top.
   fn toast(&self, notice: &Notice, cx: &mut Context<Self>) -> Notification {
@@ -447,8 +446,8 @@ impl Shell {
     };
     let told = text::notice(notice, |game| self.game_name(game).to_string());
     let detail = told.detail;
-    let link = notice.link().map(str::to_string);
-    let toast = Notification::new()
+
+    Notification::new()
       .placement(Anchor::BottomRight)
       .title(told.title)
       .icon(Icon::new(icon).text_color(accent))
@@ -463,22 +462,10 @@ impl Shell {
           .children(detail.iter().map(|line| div().child(line.clone())))
           .test_support()
           .into_any_element()
-      });
-
-    match link {
-      Some(url) => toast.action(move |_, _, _| {
-        let url = url.clone();
-
-        Button::new("notice-link")
-          .label(text::OPEN_RELEASE)
-          .small()
-          .on_click(move |_, _, cx| cx.open_url(&url))
-      }),
-      None => toast,
-    }
+      })
   }
 
-  fn render_picker(&self, cx: &mut Context<Self>) -> AnyElement {
+  fn render_picker(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
     let palette = Palette::new(cx);
     let picker = &self.state.picker;
     let games = rivet_core::picker::games(&self.state.ecosystem, &picker.query);
@@ -516,11 +503,11 @@ impl Shell {
     let all = (headed && !rest.is_empty()).then(|| heading("all-games", text::ALL_GAMES));
     let favorites: Vec<_> = favorites
       .into_iter()
-      .map(|game| self.render_pickable(game, layout, cx))
+      .map(|game| self.render_pickable(game, layout, window, cx))
       .collect();
     let rest: Vec<_> = rest
       .into_iter()
-      .map(|game| self.render_pickable(game, layout, cx))
+      .map(|game| self.render_pickable(game, layout, window, cx))
       .collect();
     let (id, scroll, content) = match layout {
       PickerLayout::List => (
@@ -647,13 +634,15 @@ impl Shell {
   /// `game` in the picker, found in tests by its community slug. In the
   /// list it is a row with its cover, its name over the stores it is sold
   /// on; in the grid, a cover tile with its name under it. Either way it has
-  /// a star that adds it to or removes it from the favorites, a game whose
-  /// mods Rivet cannot install is marked under its name, and a game whose
-  /// folder Rivet has is tagged.
+  /// a star that adds it to or removes it from the favorites, shown while the
+  /// game is a favorite, the pointer is over it, or the star holds focus, a
+  /// game whose mods Rivet cannot install is marked under its name, and a
+  /// game whose folder Rivet has is tagged.
   fn render_pickable(
     &self,
     game: &GameDef,
     layout: PickerLayout,
+    window: &mut Window,
     cx: &mut Context<Self>,
   ) -> AnyElement {
     let palette = Palette::new(cx);
@@ -700,6 +689,8 @@ impl Shell {
     let favorite = self.state.settings.favorites.contains(&game.slug);
     let star = {
       let slug = slug.clone();
+      let focus = revealed_focus(format!("favorite-focus-{slug}"), window, cx);
+      let shown = favorite || focus.is_focused(window);
       let (icon, label) = if favorite {
         (
           Icon::new(IconName::StarFill).text_color(palette.warning),
@@ -712,10 +703,11 @@ impl Shell {
         )
       };
 
-      Button::new("favorite")
+      let button = Button::new("favorite")
         .icon(icon)
         .ghost()
         .small()
+        .track_focus(&focus)
         .toggled(favorite)
         .tooltip(label)
         .accessibility_label(label)
@@ -723,7 +715,9 @@ impl Shell {
           // The star sits inside the clickable game, which would open it.
           cx.stop_propagation();
           this.dispatch(Msg::FavoriteToggled(slug.clone()), cx);
-        }))
+        }));
+
+      shown_on_hover("favorite-slot", button, shown)
     };
     let item = match layout {
       PickerLayout::List => {
@@ -768,6 +762,7 @@ impl Shell {
       }
       PickerLayout::Grid => v_flex()
         .id(SharedString::from(slug.clone()))
+        .group(ROW_GROUP)
         .w(spec(GRID_COVER_WIDTH + 2. * GRID_TILE_PADDING))
         .p(spec(GRID_TILE_PADDING))
         .gap_2()
@@ -862,7 +857,6 @@ impl Shell {
           .children(shown)
           .test_support(),
       )
-      .children(self.render_rivet_update_status(cx))
       .children(experimental)
       .into_any_element()
   }
@@ -1021,38 +1015,24 @@ impl Shell {
     let state = &self.state;
     let idle = state.settings_screen.step == settings_screen::Step::Idle;
     let name = self.game_name(game);
-    let label = |label: &'static str| div().w(spec(SETTINGS_LABEL_WIDTH)).flex_none().child(label);
     let folder_row = |id: &'static str, title: &'static str, folder: String, target: Target| {
-      h_flex()
-        .gap_3()
-        .items_center()
-        .child(label(title))
-        .child(
-          div()
-            .id(id)
-            .flex_1()
-            .min_w_0()
-            .truncate()
-            .child(folder)
-            .test_support(),
-        )
-        .child(
-          Button::new(SharedString::from(format!("change-{id}")))
-            .label(text::CHANGE)
-            .small()
-            .disabled(!idle)
-            .on_click(cx.listener(move |this, _, _, cx| {
-              this.dispatch(Msg::ChangeFolderPressed(target), cx);
-            })),
-        )
-    };
-    let section = |title: SharedString| {
-      v_flex()
-        .gap_3()
-        .p_3()
-        .border_1()
-        .border_color(palette.border)
-        .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
+      let folder = div()
+        .id(id)
+        .truncate()
+        .text_small()
+        .text_color(palette.muted_text)
+        .child(folder)
+        .test_support()
+        .into_any_element();
+      let change = Button::new(SharedString::from(format!("change-{id}")))
+        .label(text::CHANGE)
+        .small()
+        .disabled(!idle)
+        .on_click(cx.listener(move |this, _, _, cx| {
+          this.dispatch(Msg::ChangeFolderPressed(target), cx);
+        }));
+
+      setting_row(title, vec![folder], change)
     };
     let game_folder = state
       .settings
@@ -1063,27 +1043,15 @@ impl Shell {
       || text::STEAM_FOLDER_FOUND.to_string(),
       |folder| folder.display().to_string(),
     );
-    let launch_arguments = v_flex()
-      .gap_1()
-      .child(
-        h_flex()
-          .gap_3()
-          .items_center()
-          .child(label(text::LAUNCH_ARGUMENTS))
-          .child(
-            div()
-              .id("launch-arguments")
-              .flex_1()
-              .child(Input::new(&self.launch_arguments))
-              .test_support(),
-          ),
-      )
-      .child(
-        div()
-          .text_small()
-          .text_color(palette.muted_text)
-          .child(text::LAUNCH_ARGUMENTS_HINT),
-      );
+    let launch_arguments = setting_row(
+      text::LAUNCH_ARGUMENTS,
+      vec![setting_hint(text::LAUNCH_ARGUMENTS_HINT, palette)],
+      div()
+        .id("launch-arguments")
+        .w(spec(SETTINGS_INPUT_WIDTH))
+        .child(Input::new(&self.launch_arguments))
+        .test_support(),
+    );
     let chosen = state.settings.runtime(game);
     let runtime_segment = |id: &'static str, title: &'static str, choice: RuntimeChoice| {
       Segment::new(
@@ -1096,38 +1064,26 @@ impl Shell {
       )
     };
     let runtime = (state.host == Some(HostOs::Linux)).then(|| {
-      v_flex()
-        .gap_1()
-        .child(
-          h_flex()
-            .gap_2()
-            .items_center()
-            .child(label(text::RUNS_WITH))
-            .child(
-              Segmented::new("runtime")
-                .child(runtime_segment(
-                  "runtime-detect",
-                  text::RUNTIME_DETECT,
-                  RuntimeChoice::Detect,
-                ))
-                .child(runtime_segment(
-                  "runtime-native",
-                  text::RUNTIME_NATIVE,
-                  RuntimeChoice::Native,
-                ))
-                .child(runtime_segment(
-                  "runtime-proton",
-                  text::RUNTIME_PROTON,
-                  RuntimeChoice::Proton,
-                )),
-            ),
-        )
-        .child(
-          div()
-            .text_small()
-            .text_color(palette.muted_text)
-            .child(text::RUNTIME_HINT),
-        )
+      setting_row(
+        text::RUNS_WITH,
+        vec![setting_hint(text::RUNTIME_HINT, palette)],
+        Segmented::new("runtime")
+          .child(runtime_segment(
+            "runtime-detect",
+            text::RUNTIME_DETECT,
+            RuntimeChoice::Detect,
+          ))
+          .child(runtime_segment(
+            "runtime-native",
+            text::RUNTIME_NATIVE,
+            RuntimeChoice::Native,
+          ))
+          .child(runtime_segment(
+            "runtime-proton",
+            text::RUNTIME_PROTON,
+            RuntimeChoice::Proton,
+          )),
+      )
     });
     let appearance_segment = |id: &'static str, title: &'static str, choice: Appearance| {
       Segment::new(
@@ -1139,28 +1095,26 @@ impl Shell {
         }),
       )
     };
-    let appearance = h_flex()
-      .gap_2()
-      .items_center()
-      .child(label(text::APPEARANCE))
-      .child(
-        Segmented::new("appearance")
-          .child(appearance_segment(
-            "appearance-system",
-            text::APPEARANCE_SYSTEM,
-            Appearance::System,
-          ))
-          .child(appearance_segment(
-            "appearance-light",
-            text::APPEARANCE_LIGHT,
-            Appearance::Light,
-          ))
-          .child(appearance_segment(
-            "appearance-dark",
-            text::APPEARANCE_DARK,
-            Appearance::Dark,
-          )),
-      );
+    let appearance = setting_row(
+      text::APPEARANCE,
+      Vec::new(),
+      Segmented::new("appearance")
+        .child(appearance_segment(
+          "appearance-system",
+          text::APPEARANCE_SYSTEM,
+          Appearance::System,
+        ))
+        .child(appearance_segment(
+          "appearance-light",
+          text::APPEARANCE_LIGHT,
+          Appearance::Light,
+        ))
+        .child(appearance_segment(
+          "appearance-dark",
+          text::APPEARANCE_DARK,
+          Appearance::Dark,
+        )),
+    );
     let theme_segment = |id: &'static str, title: &'static str, choice: ThemeFamily| {
       Segment::new(
         id,
@@ -1171,23 +1125,21 @@ impl Shell {
         }),
       )
     };
-    let theme = h_flex()
-      .gap_2()
-      .items_center()
-      .child(label(text::THEME))
-      .child(
-        Segmented::new("theme")
-          .child(theme_segment(
-            "theme-default",
-            text::THEME_DEFAULT,
-            ThemeFamily::Default,
-          ))
-          .child(theme_segment(
-            "theme-one",
-            text::THEME_ONE,
-            ThemeFamily::One,
-          )),
-      );
+    let theme = setting_row(
+      text::THEME,
+      Vec::new(),
+      Segmented::new("theme")
+        .child(theme_segment(
+          "theme-default",
+          text::THEME_DEFAULT,
+          ThemeFamily::Default,
+        ))
+        .child(theme_segment(
+          "theme-one",
+          text::THEME_ONE,
+          ThemeFamily::One,
+        )),
+    );
     let size_segment = |id: SharedString, title: SharedString, size: Option<u16>| {
       Segment::new(
         id,
@@ -1198,11 +1150,10 @@ impl Shell {
         }),
       )
     };
-    let interface_size = h_flex()
-      .gap_2()
-      .items_center()
-      .child(label(text::INTERFACE_SIZE))
-      .child(INTERFACE_SIZES.into_iter().fold(
+    let interface_size = setting_row(
+      text::INTERFACE_SIZE,
+      Vec::new(),
+      INTERFACE_SIZES.into_iter().fold(
         Segmented::new("interface-size").child(size_segment(
           "interface-size-auto".into(),
           text::INTERFACE_SIZE_AUTO.into(),
@@ -1215,56 +1166,63 @@ impl Shell {
             Some(size),
           ))
         },
-      ));
-    let loader_files = v_flex()
-      .gap_1()
+      ),
+    );
+    let loader_files = setting_row(
+      text::LOADER_FILES,
+      vec![
+        div()
+          .id("loader-files")
+          .truncate()
+          .text_small()
+          .child(text::loader_files(state.loader_files(game).len()))
+          .test_support()
+          .into_any_element(),
+        setting_hint(text::LOADER_FILES_HINT, palette),
+      ],
+      Button::new("remove-loader-files")
+        .label(text::REMOVE)
+        .small()
+        .disabled(!state.can_remove_loader_files(game))
+        .on_click(cx.listener(|this, _, _, cx| {
+          this.dispatch(Msg::RemoveLoaderFilesPressed, cx);
+        })),
+    );
+    let game_rows = [
+      Some(folder_row(
+        "game-folder",
+        text::GAME_FOLDER,
+        game_folder,
+        Target::GameFolder,
+      )),
+      Some(launch_arguments),
+      runtime,
+      Some(loader_files),
+    ];
+    let heading = h_flex()
+      .gap_3()
+      .items_center()
       .child(
-        h_flex()
-          .gap_3()
-          .items_center()
-          .child(label(text::LOADER_FILES))
-          .child(
-            div()
-              .id("loader-files")
-              .flex_1()
-              .min_w_0()
-              .truncate()
-              .child(text::loader_files(state.loader_files(game).len()))
-              .test_support(),
-          )
-          .child(
-            Button::new("remove-loader-files")
-              .label(text::REMOVE)
-              .small()
-              .disabled(!state.can_remove_loader_files(game))
-              .on_click(cx.listener(|this, _, _, cx| {
-                this.dispatch(Msg::RemoveLoaderFilesPressed, cx);
-              })),
-          ),
+        Button::new("close-settings")
+          .label(text::BACK)
+          .icon(IconName::ArrowLeft)
+          .on_click(cx.listener(|this, _, _, cx| this.dispatch(Msg::SettingsClosed, cx))),
       )
       .child(
         div()
-          .text_small()
-          .text_color(palette.muted_text)
-          .child(text::LOADER_FILES_HINT),
+          .min_w_0()
+          .truncate()
+          .text_xl()
+          .font_weight(FontWeight::SEMIBOLD)
+          .child(text::settings_title(&name)),
       );
-
-    v_flex()
-      .size_full()
-      .p_4()
+    let page = v_flex()
+      .w_full()
+      .max_w(spec(SETTINGS_MAX_WIDTH))
+      .mx_auto()
+      .p(spec(MAIN_PADDING))
       .gap_4()
-      .child(
-        h_flex()
-          .gap_3()
-          .items_center()
-          .child(
-            Button::new("close-settings")
-              .label(text::BACK)
-              .ghost()
-              .on_click(cx.listener(|this, _, _, cx| this.dispatch(Msg::SettingsClosed, cx))),
-          )
-          .child(div().text_xl().child(text::settings_title(&name))),
-      )
+      .child(heading)
       .children(
         state
           .settings_error
@@ -1277,31 +1235,37 @@ impl Shell {
           .child(failure(palette, text::refusal(&name, refusal)))
           .test_support()
       }))
-      .child(
-        section(name.clone())
-          .child(folder_row(
-            "game-folder",
-            text::GAME_FOLDER,
-            game_folder,
-            Target::GameFolder,
-          ))
-          .child(launch_arguments)
-          .children(runtime)
-          .child(loader_files),
-      )
-      .child(section(text::EVERY_GAME.into()).child(folder_row(
-        "steam-folder",
-        text::STEAM_FOLDER,
-        steam_folder,
-        Target::SteamFolder,
-      )))
-      .child(
-        section(text::DISPLAY.into())
-          .child(theme)
-          .child(appearance)
-          .child(interface_size),
-      )
-      .child(self.render_rivet_settings(cx))
+      .child(settings_section(
+        name.clone(),
+        None,
+        game_rows.into_iter().flatten().collect(),
+        palette,
+      ))
+      .child(settings_section(
+        text::EVERY_GAME,
+        None,
+        vec![folder_row(
+          "steam-folder",
+          text::STEAM_FOLDER,
+          steam_folder,
+          Target::SteamFolder,
+        )],
+        palette,
+      ))
+      .child(settings_section(
+        text::DISPLAY,
+        None,
+        vec![theme, appearance, interface_size],
+        palette,
+      ))
+      .child(self.render_rivet_settings(cx));
+
+    v_flex()
+      .id("settings-page")
+      .size_full()
+      .overflow_y_scroll()
+      .child(page)
+      .test_support()
       .into_any_element()
   }
 
@@ -1326,7 +1290,6 @@ impl Shell {
       Button::new("open-details")
         .label(text::DETAILS)
         .icon(IconName::PanelRightOpen)
-        .ghost()
         .small()
         .on_click(send(&shell, Msg::ShowDetails(true)))
     });
@@ -1406,7 +1369,6 @@ impl Shell {
     let shell = shell.clone();
     let button = Button::new("installed-sort")
       .label(text::installed_sort_menu(sort))
-      .ghost()
       .small()
       .dropdown_caret(true)
       .dropdown_menu(move |menu, _, _| {
@@ -1458,7 +1420,6 @@ impl Shell {
 
     Button::new("filter-menu")
       .label(text::filter_menu(filters.categories.len() + shown))
-      .ghost()
       .small()
       .flex_none()
       .w(spec(FILTER_BUTTON_WIDTH))
@@ -1476,7 +1437,6 @@ impl Shell {
     let filters = &browse.filters;
     let sort = Button::new("browse-sort")
       .label(text::sort_menu(filters.sort, filters.direction))
-      .ghost()
       .small()
       .dropdown_caret(true)
       .dropdown_menu({
@@ -1487,7 +1447,6 @@ impl Shell {
       });
     let refresh = Button::new("refresh")
       .icon(IconName::RefreshCw)
-      .ghost()
       .small()
       .tooltip(text::REFRESH)
       .accessibility_label(text::REFRESH)
@@ -1510,7 +1469,7 @@ impl Shell {
     let rows = uniform_list(
       "installed-rows",
       count,
-      cx.processor(|this, range: Range<usize>, _, cx| {
+      cx.processor(|this, range: Range<usize>, window, cx| {
         let state = &this.state;
         let badges = state.badges();
         let rows = state.installed_rows();
@@ -1520,7 +1479,7 @@ impl Shell {
           .unwrap_or_default()
           .iter()
           .map(|&(full_name, package)| {
-            installed_row(state, full_name, package, badges.get(full_name), cx)
+            installed_row(state, full_name, package, badges.get(full_name), window, cx)
           })
           .collect()
       }),
@@ -1572,6 +1531,7 @@ impl Shell {
       .test_support();
     let update = Button::new("update-all")
       .label(text::UPDATE_ALL)
+      .primary()
       .small()
       .flex_none()
       .disabled(!state.can_update())
@@ -1603,7 +1563,6 @@ impl Shell {
     let palette = Palette::new(cx);
     let close = Button::new("close-details")
       .icon(IconName::Close)
-      .ghost()
       .small()
       .flex_none()
       .tooltip(text::HIDE_DETAILS)
@@ -1728,9 +1687,9 @@ impl Shell {
       .child(close)
   }
 
-  /// A button for each thing the detail pane offers to do to its mod, the
-  /// rarer ones quieter, each enabled while [`State::can_take`] it, then a
-  /// line saying why when the game's mods cannot be installed.
+  /// A button for each thing the detail pane offers to do to its mod,
+  /// Install and Update primary, each enabled while [`State::can_take`] it,
+  /// then a line saying why when the game's mods cannot be installed.
   fn render_details_actions(&self, details: &Details, cx: &mut Context<Self>) -> impl IntoElement {
     let state = &self.state;
     let unsupported = (!state.installs_mods()).then(|| {
@@ -1746,19 +1705,19 @@ impl Shell {
       .actions
       .iter()
       .map(|action| {
-        let (id, label, quiet) = match action {
-          Action::Install => ("details-install", text::INSTALL.to_string(), false),
-          Action::Update(version) => ("details-update", text::update_to(version), false),
+        let (id, label, primary) = match action {
+          Action::Install => ("details-install", text::INSTALL.to_string(), true),
+          Action::Update(version) => ("details-update", text::update_to(version), true),
           Action::Unpin => ("details-unpin", text::UNPIN.to_string(), false),
-          Action::ChooseVersion => ("details-version", text::CHOOSE_VERSION.to_string(), true),
-          Action::Uninstall => ("details-uninstall", text::UNINSTALL.to_string(), true),
+          Action::ChooseVersion => ("details-version", text::CHOOSE_VERSION.to_string(), false),
+          Action::Uninstall => ("details-uninstall", text::UNINSTALL.to_string(), false),
         };
         let msg = action.msg(&details.full_name);
 
         Button::new(id)
           .label(label)
           .small()
-          .when(quiet, |button| button.ghost())
+          .when(primary, |button| button.primary())
           .disabled(!state.can_take(action))
           .on_click(cx.listener(move |this, _, _, cx| this.dispatch(msg.clone(), cx)))
       })
@@ -1822,7 +1781,7 @@ impl Shell {
           .child(
             Button::new("switch-game")
               .label(text::SWITCH_GAME)
-              .ghost()
+              .icon(IconName::ChevronsUpDown)
               .small()
               .on_click(cx.listener(|this, _, window, cx| {
                 this.dispatch(Msg::SwitchGamePressed, cx);
@@ -1872,7 +1831,6 @@ impl Shell {
       .child(
         Button::new("new-profile")
           .label(text::NEW_PROFILE_BUTTON)
-          .ghost()
           .small()
           .tooltip(text::NEW_PROFILE)
           .accessibility_label(text::NEW_PROFILE)
@@ -1894,7 +1852,9 @@ impl Shell {
       .border_t_1()
       .border_color(palette.border)
       .child(
-        sidebar_item("open-settings", text::SETTINGS).on_click(send(&shell, Msg::SettingsPressed)),
+        sidebar_item("open-settings", text::SETTINGS)
+          .icon(IconName::Settings)
+          .on_click(send(&shell, Msg::SettingsPressed)),
       );
 
     v_flex()
@@ -1982,7 +1942,6 @@ impl Shell {
     let shell = shell.clone();
     let button = Button::new("import-profile")
       .label(text::IMPORT_PROFILE_BUTTON)
-      .ghost()
       .small()
       .tooltip(text::IMPORT_PROFILE)
       .accessibility_label(text::IMPORT_PROFILE);
@@ -2243,11 +2202,7 @@ fn checkbox_item(
 
 /// A full-width row of the sidebar reading `label` from its left edge.
 fn sidebar_item(id: &'static str, label: &'static str) -> Button {
-  Button::new(id)
-    .label(label)
-    .ghost()
-    .w_full()
-    .child(div().flex_1())
+  Button::new(id).label(label).w_full().child(div().flex_1())
 }
 
 /// The line to paste into Steam's launch options, with a copy button, and
@@ -2447,10 +2402,13 @@ fn installed_row(
   full_name: &str,
   package: &InstalledPackage,
   badges: Option<&Badges>,
+  window: &mut Window,
   cx: &mut Context<Shell>,
 ) -> AnyElement {
   let palette = Palette::new(cx);
   let on = cx.theme().success;
+  let focus = revealed_focus(format!("main-action-focus-{full_name}"), window, cx);
+  let focused = focus.is_focused(window);
   let can_change = state.can_manage();
   let loader = !state.can_toggle(full_name);
   let selected = is_selected(state.readme.as_ref(), full_name);
@@ -2484,6 +2442,7 @@ fn installed_row(
     Button::new(SharedString::from(format!("{id}-{full_name}")))
       .label(label)
       .small()
+      .track_focus(&focus)
       .disabled(!enabled)
       .on_click(cx.listener(move |this, _, _, cx| this.dispatch(msg.clone(), cx)))
       .into_any_element()
@@ -2534,7 +2493,7 @@ fn installed_row(
       )
       .when(!package.enabled, |lead| lead.opacity(DIMMED)),
     )
-    .child(actions_slot(full_name, selected, actions))
+    .child(actions_slot(full_name, selected || focused, actions))
     .child(div().flex_none().w(spec(SWITCH_WIDTH)).children(switch))
     .test_support()
     .context_menu(mod_menu(state, full_name, &cx.weak_entity()));
@@ -2690,7 +2649,8 @@ fn state_tag(id: String, color: Hsla, label: String) -> AnyElement {
 
 /// A row's `actions`, at its end in a slot [`ACTIONS_WIDTH`] wide. They show
 /// while `shown` or while the pointer is over the row, and hidden they keep
-/// their space, so showing them moves nothing.
+/// their space, so showing them moves nothing. Pass `shown` while one of them
+/// holds focus, so a keyboard user can see it.
 fn actions_slot(full_name: &str, shown: bool, actions: Vec<AnyElement>) -> AnyElement {
   h_flex()
     .id(SharedString::from(format!("actions-{full_name}")))
@@ -2698,13 +2658,116 @@ fn actions_slot(full_name: &str, shown: bool, actions: Vec<AnyElement>) -> AnyEl
     .w(spec(ACTIONS_WIDTH))
     .justify_end()
     .gap_1()
-    .when(!shown, |slot| {
-      slot
-        .opacity(0.)
-        .group_hover(ROW_GROUP, |slot| slot.opacity(1.))
-    })
+    .when(!shown, hidden_until_hover)
     .children(actions)
     .test_support()
+    .into_any_element()
+}
+
+/// `element` in a slot found in tests by `id`, shown while `shown` or while
+/// the pointer is over its [`ROW_GROUP`]. Hidden it keeps its space, so
+/// showing it moves nothing.
+fn shown_on_hover(id: &'static str, element: impl IntoElement, shown: bool) -> AnyElement {
+  div()
+    .id(id)
+    .flex_none()
+    .when(!shown, hidden_until_hover)
+    .child(element)
+    .test_support()
+    .into_any_element()
+}
+
+/// The focus handle of a button hidden until hover, found by `key` and kept
+/// across frames, so the button's slot can stay shown while Tab has focused
+/// it.
+fn revealed_focus(key: String, window: &mut Window, cx: &mut App) -> FocusHandle {
+  window
+    .use_keyed_state(SharedString::from(key), cx, |_, cx| cx.focus_handle())
+    .read(cx)
+    .clone()
+}
+
+/// Makes `element` see-through until the pointer is over its [`ROW_GROUP`].
+fn hidden_until_hover<E: gpui_kit::Styled + gpui_kit::InteractiveElement>(element: E) -> E {
+  element
+    .opacity(0.)
+    .group_hover(ROW_GROUP, |style| style.opacity(1.))
+}
+
+/// A card of the settings screen headed `title`, with `aside` at the
+/// heading's far end, then `rows` with a line between each.
+pub(crate) fn settings_section(
+  title: impl Into<SharedString>,
+  aside: Option<AnyElement>,
+  rows: Vec<AnyElement>,
+  palette: Palette,
+) -> AnyElement {
+  let heading = h_flex()
+    .gap_3()
+    .items_center()
+    .px_4()
+    .py_3()
+    .border_b_1()
+    .border_color(palette.border)
+    .child(
+      div()
+        .flex_1()
+        .min_w_0()
+        .truncate()
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(title.into()),
+    )
+    .children(aside);
+  let rows = rows.into_iter().enumerate().map(|(index, row)| {
+    div()
+      .px_4()
+      .py_3()
+      .when(index > 0, |row| {
+        row.border_t_1().border_color(palette.border)
+      })
+      .child(row)
+  });
+
+  v_flex()
+    .flex_none()
+    .bg(palette.panel)
+    .border_1()
+    .border_color(palette.border)
+    .rounded(spec(PANE_RADIUS))
+    .overflow_hidden()
+    .child(heading)
+    .children(rows)
+    .into_any_element()
+}
+
+/// One setting: `label` over `details`, the lines saying what it is set to
+/// or what it does, with `control` at the row's far end.
+pub(crate) fn setting_row(
+  label: &'static str,
+  details: Vec<AnyElement>,
+  control: impl IntoElement,
+) -> AnyElement {
+  h_flex()
+    .gap_4()
+    .items_center()
+    .child(
+      v_flex()
+        .flex_1()
+        .min_w_0()
+        .gap_0p5()
+        .child(div().font_weight(FontWeight::MEDIUM).child(label))
+        .children(details),
+    )
+    .child(div().flex_none().child(control))
+    .into_any_element()
+}
+
+/// A line under a setting's label saying what the setting does.
+pub(crate) fn setting_hint(hint: &'static str, palette: Palette) -> AnyElement {
+  div()
+    .text_small()
+    .text_color(palette.muted_text)
+    .child(hint)
     .into_any_element()
 }
 
@@ -2749,12 +2812,13 @@ fn row_slot(row: impl IntoElement) -> Div {
     .child(row)
 }
 
-/// The install button of a package row, or a mark when the open profile
-/// already holds the package.
+/// The install button of a package row, focused through `focus`, or a mark
+/// when the open profile already holds the package.
 fn install_action(
   full_name: &str,
   installed: bool,
   can_install: bool,
+  focus: &FocusHandle,
   cx: &mut Context<Shell>,
 ) -> AnyElement {
   if installed {
@@ -2771,7 +2835,9 @@ fn install_action(
 
   Button::new(SharedString::from(format!("install-{full_name}")))
     .label(text::INSTALL)
+    .primary()
     .small()
+    .track_focus(focus)
     .disabled(!can_install)
     .on_click(cx.listener(move |this, _, _, cx| {
       this.dispatch(Msg::InstallPressed(package.clone()), cx);
@@ -2853,8 +2919,11 @@ const TAG_TEXT_SIZE: f32 = 11.5;
 const DIMMED: f32 = 0.55;
 /// Tall enough for one line of small text and an extra-small button.
 const STATUS_BAR_HEIGHT: f32 = 36.0;
-/// Wide enough for the longest label on the settings screen.
-const SETTINGS_LABEL_WIDTH: f32 = 140.0;
+/// The widest the settings screen's cards get, so each control stays near
+/// its label on a wide window.
+const SETTINGS_MAX_WIDTH: f32 = 760.0;
+/// Wide enough for a few launch arguments.
+const SETTINGS_INPUT_WIDTH: f32 = 280.0;
 const SIDEBAR_WIDTH: f32 = 248.0;
 const GAME_NAME_SIZE: f32 = 22.0;
 const PROFILE_DOT_SIZE: f32 = 7.0;
@@ -2865,7 +2934,7 @@ const TOOLBAR_HEIGHT: f32 = 36.0;
 const VIEW_COUNT_WIDTH: f32 = 28.0;
 const SEARCH_WIDTH: f32 = 340.0;
 const SEARCH_MIN_WIDTH: f32 = 160.0;
-/// Wide enough for a small ghost button reading `Filter (99)` with its caret.
+/// Wide enough for a small button reading `Filter (99)` with its caret.
 const FILTER_BUTTON_WIDTH: f32 = 104.0;
 /// The padding around a game's main column, beside the sidebar.
 const MAIN_PADDING: f32 = 16.0;
@@ -2874,7 +2943,7 @@ const DETAILS_SHARE: f32 = 0.42;
 const DETAILS_MIN_WIDTH: f32 = 320.0;
 /// Room for a row's icon, its name, and its main action.
 const LIST_MIN_WIDTH: f32 = 300.0;
-/// Wide enough for a small ghost button reading [`text::DETAILS`] with its
+/// Wide enough for a small button reading [`text::DETAILS`] with its
 /// icon.
 const DETAILS_BUTTON_WIDTH: f32 = 96.0;
 const DETAILS_ICON_SIZE: f32 = 64.0;
@@ -3014,7 +3083,7 @@ fn render_browse(
       let rows = uniform_list(
         "packages",
         count,
-        cx.processor(|this, range: Range<usize>, _, cx| {
+        cx.processor(|this, range: Range<usize>, window, cx| {
           let state = &this.state;
           let Some(browse) = state.browse.as_ref() else {
             return Vec::new();
@@ -3032,7 +3101,7 @@ fn render_browse(
               let installed = state.is_installed(full_name);
               let selected = is_selected(state.readme.as_ref(), full_name);
 
-              package_row(row, installed, can_install, selected, cx)
+              package_row(row, installed, can_install, selected, window, cx)
             })
             .collect()
         }),
@@ -3057,13 +3126,15 @@ fn render_browse(
 }
 
 /// One Thunderstore package: its icon, name and author, one line of its
-/// description, its downloads, and Install, or a mark when the open profile
-/// holds it, always shown. Clicking the row selects it.
+/// description, its downloads, and Install while the pointer is over the
+/// row or Install holds focus, or a mark when the open profile holds it,
+/// always shown. Clicking the row selects it.
 fn package_row(
   row: PackageRow<'_>,
   installed: bool,
   can_install: bool,
   selected: bool,
+  window: &mut Window,
   cx: &mut Context<Shell>,
 ) -> AnyElement {
   let palette = Palette::new(cx);
@@ -3089,7 +3160,9 @@ fn package_row(
     .text_color(muted)
     .child(text::downloads(row.downloads()))
     .test_support();
-  let action = install_action(full_name, installed, can_install, cx);
+  let focus = revealed_focus(format!("install-focus-{full_name}"), window, cx);
+  let focused = focus.is_focused(window);
+  let action = install_action(full_name, installed, can_install, &focus, cx);
   let item = list_row(full_name.to_string(), selected, palette)
     .when_some(selection, |row, selection| {
       row.on_click(cx.listener(move |this, _, _, cx| {
@@ -3102,7 +3175,7 @@ fn package_row(
       description,
     ))
     .child(downloads)
-    .child(actions_slot(full_name, true, vec![action]))
+    .child(actions_slot(full_name, installed || focused, vec![action]))
     .test_support();
 
   row_slot(item).into_any_element()
@@ -3166,7 +3239,7 @@ impl Render for Shell {
         .justify_center()
         .child(text::LOADING)
         .into_any_element(),
-      Screen::Picker => self.render_picker(cx),
+      Screen::Picker => self.render_picker(window, cx),
       Screen::Game(game) => self.render_game(&game, window, cx),
       Screen::Settings(game) => self.render_settings(&game, cx),
     };
