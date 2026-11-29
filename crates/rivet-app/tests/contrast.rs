@@ -127,18 +127,31 @@ fn assert_selected_segment_stands_out(
 
 fn assert_readable(cx: &mut TestAppContext, family: ThemeFamily, mode: ThemeMode) {
   let theme = load(cx, family, mode);
-  let (palette, primary, primary_text) = cx.update(|cx| {
+  let (palette, primary, primary_text, switch_off, switch_thumb) = cx.update(|cx| {
     let theme = cx.theme();
 
     assert_eq!(theme.is_dark(), mode.is_dark());
 
-    (Palette::new(cx), theme.primary, theme.primary_foreground)
+    (
+      Palette::new(cx),
+      theme.primary,
+      theme.primary_foreground,
+      theme.switch,
+      theme.switch_thumb,
+    )
   });
   let primary_button = contrast(primary_text, primary);
 
   assert!(
     primary_button >= AA,
     "{theme}: text on a primary button is {primary_button:.2}:1, under {AA}:1"
+  );
+
+  let thumb = contrast(switch_thumb, switch_off);
+
+  assert!(
+    thumb >= NON_TEXT,
+    "{theme}: an off switch's thumb is {thumb:.2}:1 on its track, under {NON_TEXT}:1"
   );
 
   let texts = [("text", palette.text), ("muted text", palette.muted_text)];
@@ -159,6 +172,15 @@ fn assert_readable(cx: &mut TestAppContext, family: ThemeFamily, mode: ThemeMode
         "{theme}: {text_name} on {background_name} is {ratio:.2}:1, under {AA}:1"
       );
     }
+  }
+
+  for (background_name, background) in &backgrounds[..4] {
+    let ratio = contrast(switch_off, *background);
+
+    assert!(
+      ratio >= NON_TEXT,
+      "{theme}: an off switch on {background_name} is {ratio:.2}:1, under {NON_TEXT}:1"
+    );
   }
 
   let tags = [

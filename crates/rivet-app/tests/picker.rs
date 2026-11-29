@@ -224,6 +224,84 @@ fn the_star_adds_and_removes_a_favorite_without_opening_the_game(cx: &mut TestAp
 }
 
 #[gpui_kit::test]
+fn either_layout_shows_an_empty_star_only_on_hover_and_a_favorites_star_always(
+  cx: &mut TestAppContext,
+) {
+  for layout in [PickerLayout::List, PickerLayout::Grid] {
+    let settings = Settings {
+      picker_layout: layout,
+      favorites: ["valheim".to_string()].into(),
+      ..Settings::default()
+    };
+    let picker = open_picker_with(cx, settings);
+
+    cx.update_window(picker.window, |_, window, cx| {
+      window.render_frame(cx);
+      window.hover("picker-search", cx);
+
+      let shown = |window: &mut gpui_kit::Window, game: &'static str| {
+        window.within(game).find("favorite-slot").visible()
+      };
+      let star = window.within("riskofrain2").find("favorite-slot").bounds();
+
+      assert!(
+        shown(window, "valheim"),
+        "{layout:?}: a favorite's star hides"
+      );
+      assert!(
+        !shown(window, "riskofrain2"),
+        "{layout:?}: an empty star shows at rest"
+      );
+
+      window.hover("riskofrain2", cx);
+
+      assert!(
+        shown(window, "riskofrain2"),
+        "{layout:?}: hovering shows no star"
+      );
+      assert_eq!(
+        window.within("riskofrain2").find("favorite-slot").bounds(),
+        star,
+        "{layout:?}: hovering moved the star"
+      );
+    })
+    .unwrap();
+  }
+}
+
+#[gpui_kit::test]
+fn an_empty_star_shows_while_tab_has_focused_it(cx: &mut TestAppContext) {
+  let picker = open_picker(cx, PickerLayout::List);
+
+  cx.update_window(picker.window, |_, window, cx| {
+    window.render_frame(cx);
+    window.hover("picker-search", cx);
+
+    let shown = |window: &mut gpui_kit::Window| {
+      window
+        .find_all("favorite-slot")
+        .iter()
+        .any(|slot| slot.visible())
+    };
+
+    assert!(!shown(window), "an empty star shows at rest");
+
+    // Tab moves focus only once something in the window has it.
+    window.focus_next(cx);
+
+    let reached = (0..40).any(|_| {
+      window.press("tab", cx);
+      window.render_frame(cx);
+
+      shown(window)
+    });
+
+    assert!(reached, "tabbing onto an empty star never showed it");
+  })
+  .unwrap();
+}
+
+#[gpui_kit::test]
 fn a_list_row_names_the_stores_its_game_is_sold_on(cx: &mut TestAppContext) {
   let picker = open_picker(cx, PickerLayout::List);
 

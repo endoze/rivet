@@ -1,7 +1,8 @@
 use futures::channel::mpsc::unbounded;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
-  AnyWindowHandle, AppContext as _, Bounds, Pixels, TestAppContext, Window, WindowOptions, px,
+  AnyWindowHandle, AppContext as _, Bounds, Pixels, SharedString, TestAppContext, Window,
+  WindowOptions, px,
 };
 use rivet_app::Shell;
 use rivet_core::browse::Index;
@@ -24,6 +25,8 @@ const LONG_NAME: &str = "AModWhoseNameKeepsGoingWellPastTheEdgeOfTheRowItSitsIn"
 const LOADER: &str = "denikson-BepInExPack_Valheim";
 /// The spec's icon size for a row.
 const ICON_SIZE: f32 = 40.;
+/// More Tab presses than the window has stops before the first row's action.
+const TAB_STOPS: usize = 60;
 
 #[gpui_kit::test]
 fn a_package_row_keeps_long_text_inside_one_uniform_row(cx: &mut TestAppContext) {
@@ -201,7 +204,7 @@ fn a_profile_rows_main_action_shows_on_hover_and_on_the_selected_row_without_res
 }
 
 #[gpui_kit::test]
-fn every_find_mods_row_shows_its_install_button_at_rest(cx: &mut TestAppContext) {
+fn a_find_mods_rows_install_button_shows_only_on_hover_without_moving(cx: &mut TestAppContext) {
   let window = open_valheim(cx, vec![]);
 
   cx.update_window(window, |_, window, cx| {
@@ -210,11 +213,65 @@ fn every_find_mods_row_shows_its_install_button_at_rest(cx: &mut TestAppContext)
     window.render_frame(cx);
     window.hover("toolbar", cx);
 
+    let actions = window.find("actions-Owner-Wordy").bounds();
+
     assert!(
-      window.find("actions-Owner-Wordy").visible(),
-      "an unselected row hides its Install button"
+      !window.find("actions-Owner-Wordy").visible(),
+      "Install shows at rest"
     );
     assert!(window.try_find("install-Owner-Wordy").is_some());
+
+    window.hover("Owner-Wordy", cx);
+
+    assert!(
+      window.find("actions-Owner-Wordy").visible(),
+      "hovering shows no Install"
+    );
+    assert_eq!(
+      window.find("actions-Owner-Wordy").bounds(),
+      actions,
+      "hovering moved Install"
+    );
+  })
+  .unwrap();
+}
+
+#[gpui_kit::test]
+fn a_find_mods_rows_install_button_shows_while_tab_has_focused_it(cx: &mut TestAppContext) {
+  let window = open_valheim(cx, vec![]);
+
+  cx.update_window(window, |_, window, cx| {
+    window.render_frame(cx);
+    window.click("tab-browse", cx);
+    window.render_frame(cx);
+    window.hover("toolbar", cx);
+
+    let slots = [
+      "actions-Owner-Plain".to_string(),
+      "actions-Owner-Wordy".to_string(),
+      format!("actions-{LONG_OWNER}-{LONG_NAME}"),
+    ];
+    let shown = |window: &mut Window| {
+      slots.iter().any(|slot| {
+        window
+          .try_find(SharedString::from(slot.clone()))
+          .is_some_and(|slot| slot.visible())
+      })
+    };
+
+    assert!(!shown(window), "Install shows at rest");
+
+    // Tab moves focus only once something in the window has it.
+    window.focus_next(cx);
+
+    let reached = (0..TAB_STOPS).any(|_| {
+      window.press("tab", cx);
+      window.render_frame(cx);
+
+      shown(window)
+    });
+
+    assert!(reached, "tabbing onto Install never showed it");
   })
   .unwrap();
 }

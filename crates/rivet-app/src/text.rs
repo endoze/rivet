@@ -1647,6 +1647,7 @@ pub const UPDATE_AUTOMATICALLY_HINT: &str =
   "Checks GitHub for a newer Rivet each time it starts, and offers to download it.";
 pub const INSTALL_LINKS: &str = "Open Thunderstore install links in Rivet";
 pub const INSTALL_LINKS_HINT: &str = "Thunderstore's Install with Mod Manager button opens the mod in Rivet. Turned on, Rivet takes the links back from r2modman each time it starts.";
+pub const UPDATES: &str = "Updates";
 pub const CHECK_FOR_UPDATES: &str = "Check for updates";
 pub const RESTART_TO_UPDATE: &str = "Restart to update";
 pub const OPEN_RELEASE: &str = "Open release";
