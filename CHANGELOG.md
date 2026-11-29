@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0](https://github.com/endoze/rivet/compare/v0.6.0...v0.7.0) - 2026-11-29
+
+### Added
+
+- *(app)* add credits and open-source licenses
+- *(app)* show the interface in 11 languages
+
 ## [0.6.0](https://github.com/endoze/rivet/compare/v0.5.0...v0.6.0) - 2026-11-29
 
 ### Added
