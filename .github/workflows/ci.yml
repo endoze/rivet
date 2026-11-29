@@ -27,14 +27,20 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      # The toolchain comes from the flake, so its lock is part of the key.
+      # Every job saves its cache only from master, which keeps pull requests
+      # from filling the 10 GB quota; they restore master's build instead.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ hashFiles('flake.lock') }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Check formatting
         run: nix develop -c cargo fmt --all --check
       - name: Lint
         run: nix develop -c cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The coverage job tests the pure crate on its own.
       - name: Test the workspace
         run: nix develop -c cargo test --workspace --locked
-      - name: Test the pure crate on its own
-        run: nix develop -c cargo test -p rivet-core --locked
       - name: Refuse a UI toolkit, async runtime or HTTP client in the pure crate
         run: |
           tree="$(nix develop -c cargo tree -p rivet-core -e normal --prefix none)"
@@ -56,6 +62,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-save-if: ${{ github.ref == 'refs/heads/master' }}
       - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
         with:
           tool: cargo-tarpaulin
@@ -77,6 +85,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache-save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Build the workspace
         run: cargo build --workspace --locked
       - name: Test the workspace

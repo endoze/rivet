@@ -156,7 +156,7 @@ struct Frame {
   /// The dismiss button's id.
   cancel: &'static str,
   /// The dismiss button's label.
-  cancel_label: &'static str,
+  cancel_label: String,
   /// Sent by the dismiss button, Escape, and the close button alike.
   dismissed: Msg,
   /// The buttons that go ahead, none when nothing can.
@@ -235,11 +235,11 @@ fn naming(
         .chain(refusal)
         .collect(),
       cancel: "cancel-profile-name",
-      cancel_label: text::CANCEL,
+      cancel_label: text::cancel(),
       dismissed: Msg::ProfileNameDismissed,
       actions: vec![
         Button::new("save-profile-name")
-          .label(text::SAVE)
+          .label(text::save())
           .primary()
           .on_click(submit),
       ],
@@ -311,7 +311,7 @@ fn importing(
           .flatten()
           .collect(),
           Button::new("confirm-import")
-            .label(text::IMPORT)
+            .label(text::import())
             .primary()
             .on_click(submit(Shell::submit_profile_name)),
         )
@@ -326,9 +326,9 @@ fn importing(
         };
 
         (
-          text::IMPORT_CODE_PROMPT.to_string(),
+          text::import_code_prompt().to_string(),
           [
-            Some(text::IMPORT_CODE_LEAD.into_any_element()),
+            Some(text::import_code_lead().into_any_element()),
             Some(Input::new(&code).into_any_element()),
             unread,
           ]
@@ -336,7 +336,7 @@ fn importing(
           .flatten()
           .collect(),
           Button::new("read-import-code")
-            .label(text::READ_CODE)
+            .label(text::read_code())
             .primary()
             .disabled(reading)
             .on_click(submit(Shell::submit_import_code)),
@@ -348,7 +348,7 @@ fn importing(
       id: "import-dialog",
       body,
       cancel: "dismiss-import",
-      cancel_label: text::CANCEL,
+      cancel_label: text::cancel(),
       dismissed: Msg::ImportDismissed,
       actions: vec![action],
     };
@@ -371,13 +371,13 @@ fn deleting(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
     let frame = Frame {
       title: text::confirm_delete(&name),
       id: "delete-profile-dialog",
-      body: vec![text::DELETE_WARNING.into_any_element()],
+      body: vec![text::delete_warning().into_any_element()],
       cancel: "cancel-delete-profile",
-      cancel_label: text::CANCEL,
+      cancel_label: text::cancel(),
       dismissed: Msg::DeleteProfileDismissed,
       actions: vec![
         Button::new("confirm-delete-profile")
-          .label(text::DELETE)
+          .label(text::delete())
           .danger()
           .on_click(send(&shell, Msg::DeleteProfileConfirmed)),
       ],
@@ -417,11 +417,11 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
         text::rivet_offered(&found.version),
         vec![text::rivet_offer_detail(&update.running).into_any_element()],
         "decline-rivet-update",
-        text::NOT_NOW,
+        text::not_now(),
         Msg::UpdateRivetDismissed,
         vec![
           Button::new("accept-rivet-update")
-            .label(text::UPDATE)
+            .label(text::update())
             .primary()
             .on_click(send(&shell, Msg::UpdateRivetConfirmed)),
         ],
@@ -440,7 +440,7 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
           .loading(share.is_none())
           .color(palette.info);
         let said = if *cancelling {
-          text::CANCELLING_DOWNLOAD.to_string()
+          text::cancelling_download().to_string()
         } else {
           text::rivet_downloaded_so_far(*received, *total)
         };
@@ -460,7 +460,7 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
               .into_any_element(),
           ],
           "cancel-rivet-download",
-          text::CANCEL,
+          text::cancel(),
           Msg::RivetDownloadCancelPressed,
           Vec::new(),
         );
@@ -473,22 +473,22 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
             .id("restart-waiting")
             .text_small()
             .text_color(palette.muted_text)
-            .child(text::RESTART_WAITING)
+            .child(text::restart_waiting())
             .test_support()
             .into_any_element()
         });
 
         frame(
           text::rivet_ready(version),
-          std::iter::once(text::RIVET_READY_DETAIL.into_any_element())
+          std::iter::once(text::rivet_ready_detail().into_any_element())
             .chain(waiting)
             .collect(),
           "restart-later",
-          text::LATER,
+          text::later(),
           Msg::UpdateRivetDismissed,
           vec![
             Button::new("restart-to-update")
-              .label(text::RESTART_NOW)
+              .label(text::restart_now())
               .primary()
               .disabled(!can_restart)
               .on_click(send(&shell, Msg::RestartToUpdatePressed)),
@@ -500,23 +500,23 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
 
         frame(
           text::rivet_out(version),
-          vec![text::UNWRITABLE.into_any_element()],
+          vec![text::unwritable().into_any_element()],
           "close-rivet-update",
-          text::CLOSE,
+          text::close(),
           Msg::UpdateRivetDismissed,
           vec![
             Button::new("open-release-page")
-              .label(text::OPEN_RELEASE_PAGE)
+              .label(text::open_release_page())
               .primary()
               .on_click(send(&shell, Msg::LinkClicked(page))),
           ],
         )
       }
       Stage::DownloadFailed { version, failure } => frame(
-        text::DOWNLOAD_FAILED_TITLE.to_string(),
+        text::download_failed_title().to_string(),
         vec![text::download_failed(version, failure).into_any_element()],
         "close-rivet-update",
-        text::CLOSE,
+        text::close(),
         Msg::UpdateRivetDismissed,
         Vec::new(),
       ),
@@ -526,7 +526,7 @@ fn updating(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
           .child(
             div()
               .id("rivet-update-dialog")
-              .child(text::RESTARTING_DETAIL)
+              .child(text::restarting_detail())
               .test_support(),
           );
       }
@@ -566,14 +566,14 @@ fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App
         h_flex()
           .gap_2()
           .items_center()
-          .child(text::VERSION)
+          .child(text::version())
           .child(version_menu(&shell, &confirmation)),
       )
       .child(
         div()
           .text_small()
           .text_color(palette.muted_text)
-          .child(text::PIN_HINT),
+          .child(text::pin_hint()),
       )
       .into_any_element();
     let dependencies = confirmation.dependencies.iter().map(|package| {
@@ -583,9 +583,9 @@ fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App
         .into_any_element()
     });
     let lead = if confirmation.dependencies.is_empty() {
-      text::NO_DEPENDENCIES
+      text::no_dependencies()
     } else {
-      text::WITH_DEPENDENCIES
+      text::with_dependencies()
     };
     let can_confirm = confirmation.can_confirm();
     let missing = (!can_confirm).then(|| {
@@ -600,12 +600,12 @@ fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App
         .chain(missing)
         .collect(),
       cancel: "dismiss-install",
-      cancel_label: text::CANCEL,
+      cancel_label: text::cancel(),
       dismissed: Msg::InstallDismissed,
       actions: can_confirm
         .then(|| {
           Button::new("confirm-install")
-            .label(text::INSTALL)
+            .label(text::install())
             .primary()
             .on_click(send(&shell, Msg::InstallConfirmed))
         })
@@ -693,7 +693,7 @@ fn linking(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
       games => {
         let label = chosen
           .as_deref()
-          .map_or_else(|| text::CHOOSE_GAME.to_string(), game_name);
+          .map_or_else(|| text::choose_game().to_string(), game_name);
         let choices = games
           .iter()
           .map(|game| Choosing {
@@ -707,7 +707,7 @@ fn linking(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
         choice_menu(&shell, "link-game", label, choices).into_any_element()
       }
     };
-    let row = |label: &'static str, control: AnyElement| {
+    let row = |label: String, control: AnyElement| {
       h_flex()
         .gap_2()
         .items_center()
@@ -728,31 +728,31 @@ fn linking(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
         .collect();
 
       row(
-        text::PROFILE,
+        text::profile(),
         choice_menu(&shell, "link-profile", target.profile.clone(), choices).into_any_element(),
       )
     });
     let lead = match choice.target {
-      Some(_) => text::LINK_LEAD,
-      None => text::LINK_GAMES_LEAD,
+      Some(_) => text::link_lead(),
+      None => text::link_games_lead(),
     };
     let frame = Frame {
       title: text::confirm_link_install(&choice.link),
       id: "install-link-dialog",
       body: [
         Some(lead.into_any_element()),
-        Some(row(text::GAME, game)),
+        Some(row(text::game(), game)),
         profile,
       ]
       .into_iter()
       .flatten()
       .collect(),
       cancel: "dismiss-install-link",
-      cancel_label: text::CANCEL,
+      cancel_label: text::cancel(),
       dismissed: Msg::LinkInstallDismissed,
       actions: vec![
         Button::new("confirm-install-link")
-          .label(text::INSTALL)
+          .label(text::install())
           .primary()
           .disabled(chosen.is_none() || state.is_restarting())
           .on_click(send(&shell, Msg::LinkInstallConfirmed)),
@@ -834,27 +834,27 @@ fn pending(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
         text::dependants_question(removal, &package),
         "dependants-question",
         list(dependants).collect(),
-        text::CANCEL,
+        text::cancel(),
         vec![
           Button::new("package-only")
-            .label(text::PACKAGE_ONLY)
+            .label(text::package_only())
             .on_click(send(&shell, Msg::DependantsChosen(Scope::PackageOnly))),
           Button::new("with-dependants")
-            .label(text::WITH_DEPENDANTS)
+            .label(text::with_dependants())
             .on_click(send(&shell, Msg::DependantsChosen(Scope::WithDependants))),
         ],
       ),
       Pending::Checking { .. } => (
-        text::CHECKING_UNINSTALL.to_string(),
+        text::checking_uninstall().to_string(),
         "checking-uninstall",
         Vec::new(),
-        text::CANCEL,
+        text::cancel(),
         Vec::new(),
       ),
       Pending::Untracked { packages, folders } => (
         text::untracked_question(&packages),
         "untracked-question",
-        std::iter::once(text::UNTRACKED_LEAD.into_any_element())
+        std::iter::once(text::untracked_lead().into_any_element())
           .chain(list(
             folders
               .iter()
@@ -862,14 +862,14 @@ fn pending(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
               .collect(),
           ))
           .collect(),
-        text::CANCEL,
+        text::cancel(),
         vec![
           Button::new("delete-folders")
-            .label(text::DELETE_FOLDERS)
+            .label(text::delete_folders())
             .danger()
             .on_click(send(&shell, Msg::FoldersChosen(Folders::Delete))),
           Button::new("keep-folders")
-            .label(text::KEEP_FOLDERS)
+            .label(text::keep_folders())
             .on_click(send(&shell, Msg::FoldersChosen(Folders::Keep))),
         ],
       ),
@@ -883,7 +883,7 @@ fn pending(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
             refusal.detail.into_any_element(),
             refusal.next.into_any_element(),
           ],
-          text::DISMISS,
+          text::dismiss(),
           Vec::new(),
         )
       }
@@ -941,21 +941,21 @@ fn r2modman(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) 
         })
         .into_any_element()
     });
-    let waiting = (!listed).then(|| text::R2MODMAN_WAITING.into_any_element());
+    let waiting = (!listed).then(|| text::r2modman_waiting().into_any_element());
     let frame = Frame {
-      title: text::R2MODMAN_PROMPT.to_string(),
+      title: text::r2modman_prompt().to_string(),
       id: "r2modman-dialog",
       body: std::iter::once(text::r2modman_lead(&game).into_any_element())
         .chain(profiles)
         .chain(waiting)
-        .chain([text::R2MODMAN_LATER.into_any_element()])
+        .chain([text::r2modman_later().into_any_element()])
         .collect(),
       cancel: "decline-r2modman",
-      cancel_label: text::NOT_NOW,
+      cancel_label: text::not_now(),
       dismissed: Msg::R2modmanDeclined,
       actions: vec![
         Button::new("import-r2modman")
-          .label(text::IMPORT)
+          .label(text::import())
           .primary()
           .disabled(!can_import)
           .on_click(send(&shell, Msg::R2modmanAccepted)),
@@ -979,25 +979,25 @@ fn closing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -
     };
     let (body, actions) = match closing {
       Closing::Asking => (
-        text::CLOSE_DETAIL,
+        text::close_detail(),
         vec![
           Button::new("close-cancel")
-            .label(text::CLOSE_CANCEL)
+            .label(text::close_cancel())
             .on_click(send(&shell, Msg::CloseChosen(CloseChoice::Cancel))),
           Button::new("close-wait")
-            .label(text::CLOSE_WAIT)
+            .label(text::close_wait())
             .primary()
             .on_click(send(&shell, Msg::CloseChosen(CloseChoice::Wait))),
         ],
       ),
-      Closing::Waiting => (text::CLOSING_WHEN_DONE, Vec::new()),
+      Closing::Waiting => (text::closing_when_done(), Vec::new()),
     };
     let frame = Frame {
-      title: text::CLOSE_HEADLINE.to_string(),
+      title: text::close_headline().to_string(),
       id: "closing",
       body: vec![body.into_any_element()],
       cancel: "close-dismiss",
-      cancel_label: text::KEEP_OPEN,
+      cancel_label: text::keep_open(),
       dismissed: Msg::CloseDismissed,
       actions,
     };

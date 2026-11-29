@@ -1,6 +1,7 @@
-//! Every piece of interface text, kept in one place so translation can be
-//! added later.
+//! Every piece of interface text, looked up in the language Rivet shows
+//! through [`crate::localize`].
 
+use crate::localize::fl;
 use rivet_core::SettingsError;
 use rivet_core::browse::{SortDirection, SortKey};
 use rivet_core::install::{Action, FailedPackage, Planned, Progress, Stage};
@@ -11,29 +12,52 @@ use rivet_core::notice::Notice;
 use rivet_core::picker::{FolderRefusal, NotFound, Refusal, STEAM_LIBRARY, Store};
 use rivet_core::portability::{Destination, Exported, ReadFailure};
 use rivet_core::self_update::{CheckFailure, DownloadFailure, Stage as UpdateStage};
+use rivet_core::settings::Language;
 use rivet_core::switcher::{NameRefusal, Naming, ProfileChange};
 use std::path::{Path, PathBuf};
 use thunderstore_engine::ecosystem::LoaderKind;
 use thunderstore_engine::profile::launch::LaunchMode;
 use thunderstore_engine::profile::layout::BadName;
 
-pub const LOADING: &str = "Loading";
+pub fn loading() -> String {
+  fl!("loading")
+}
 /// Shown on Windows until the manual pass in `docs/windows-manual-check.md`
 /// is done.
-pub const EXPERIMENTAL: &str = "Experimental Windows build";
-pub const PICKER_TITLE: &str = "Choose your game";
-pub const PICKER_LIST: &str = "List";
-pub const PICKER_GRID: &str = "Grid";
-pub const FAVORITES: &str = "Favorites";
+pub fn experimental() -> String {
+  fl!("experimental")
+}
+pub fn picker_title() -> String {
+  fl!("picker-title")
+}
+pub fn picker_list() -> String {
+  fl!("picker-list")
+}
+pub fn picker_grid() -> String {
+  fl!("picker-grid")
+}
+pub fn favorites() -> String {
+  fl!("favorites")
+}
 /// The star on a game that is not a favorite.
-pub const ADD_FAVORITE: &str = "Add to favorites";
+pub fn add_favorite() -> String {
+  fl!("add-favorite")
+}
 /// The star on a favorite.
-pub const REMOVE_FAVORITE: &str = "Remove from favorites";
-pub const ALL_GAMES: &str = "All games";
+pub fn remove_favorite() -> String {
+  fl!("remove-favorite")
+}
+pub fn all_games() -> String {
+  fl!("all-games")
+}
 /// The tag on a game Rivet has a folder for, so it is ready to mod.
-pub const READY: &str = "Ready";
+pub fn ready() -> String {
+  fl!("ready")
+}
 /// The mark on a game whose mods Rivet cannot install yet.
-pub const NO_MOD_SUPPORT: &str = "Mods not supported yet";
+pub fn no_mod_support() -> String {
+  fl!("no-mod-support")
+}
 
 /// The stores a game is sold on, joined with middle dots.
 ///
@@ -60,19 +84,43 @@ pub fn stores(stores: &[Store]) -> String {
 
   names.join(" · ")
 }
-pub const SEARCH_PLACEHOLDER: &str = "Search games";
-pub const NO_GAME_MATCHES: &str = "No game matches your search.";
+pub fn search_placeholder() -> String {
+  fl!("search-placeholder")
+}
+pub fn no_game_matches() -> String {
+  fl!("no-game-matches")
+}
 /// Beside the game's name in the sidebar, so it leaves "game" out.
-pub const SWITCH_GAME: &str = "Switch";
-pub const REFRESH: &str = "Refresh";
-pub const REFRESHING: &str = "Checking Thunderstore for new mods";
-pub const LOADING_PACKAGES: &str = "Loading mods";
-pub const NO_PACKAGES: &str = "No mods to show.";
-pub const PACKAGE_SEARCH_PLACEHOLDER: &str = "Search Thunderstore";
-pub const NO_PACKAGE_MATCHES: &str = "No mods match your search and filters.";
-pub const SHOW_NSFW: &str = "Show NSFW";
-pub const SHOW_DEPRECATED: &str = "Show deprecated";
-pub const CLEAR_FILTERS: &str = "Clear filters";
+pub fn switch_game() -> String {
+  fl!("switch-game")
+}
+pub fn refresh() -> String {
+  fl!("refresh")
+}
+pub fn refreshing() -> String {
+  fl!("refreshing")
+}
+pub fn loading_packages() -> String {
+  fl!("loading-packages")
+}
+pub fn no_packages() -> String {
+  fl!("no-packages")
+}
+pub fn package_search_placeholder() -> String {
+  fl!("package-search-placeholder")
+}
+pub fn no_package_matches() -> String {
+  fl!("no-package-matches")
+}
+pub fn show_nsfw() -> String {
+  fl!("show-nsfw")
+}
+pub fn show_deprecated() -> String {
+  fl!("show-deprecated")
+}
+pub fn clear_filters() -> String {
+  fl!("clear-filters")
+}
 
 /// The button opening the menu of the list's filters, with how many are on.
 ///
@@ -83,10 +131,7 @@ pub const CLEAR_FILTERS: &str = "Clear filters";
 /// assert_eq!(filter_menu(2), "Filter (2)");
 /// ```
 pub fn filter_menu(active: usize) -> String {
-  match active {
-    0 => "Filter".to_string(),
-    active => format!("Filter ({active})"),
-  }
+  fl!("filter-menu", count = active)
 }
 
 /// The label of the menu choosing Thunderstore's sort, naming the current
@@ -102,7 +147,7 @@ pub fn filter_menu(active: usize) -> String {
 /// );
 /// ```
 pub fn sort_menu(key: SortKey, direction: SortDirection) -> String {
-  format!("Sort: {}", sort(key, Some(direction)))
+  fl!("sort-menu", sort = sort(key, Some(direction)))
 }
 
 /// A sort's label, with an arrow for its direction when it is the current
@@ -110,17 +155,17 @@ pub fn sort_menu(key: SortKey, direction: SortDirection) -> String {
 /// way.
 pub fn sort(key: SortKey, current: Option<SortDirection>) -> String {
   let name = match key {
-    SortKey::BestMatch => return "Best match".to_string(),
-    SortKey::LastUpdated => "Last updated",
-    SortKey::Name => "Name",
-    SortKey::Downloads => "Downloads",
-    SortKey::Rating => "Rating",
+    SortKey::BestMatch => return fl!("browse-sort-best-match"),
+    SortKey::LastUpdated => fl!("browse-sort-last-updated"),
+    SortKey::Name => fl!("browse-sort-name"),
+    SortKey::Downloads => fl!("browse-sort-downloads"),
+    SortKey::Rating => fl!("browse-sort-rating"),
   };
 
   match current {
     Some(SortDirection::Ascending) => format!("{name} ↑"),
     Some(SortDirection::Descending) => format!("{name} ↓"),
-    None => name.to_string(),
+    None => name,
   }
 }
 
@@ -133,79 +178,126 @@ pub struct Failure {
 }
 
 pub fn checking(folder: &Path) -> String {
-  format!("Checking {}", folder.display())
+  fl!("checking-folder", folder = folder.display().to_string())
 }
 
 pub fn locating(game: &str) -> String {
-  format!("Looking for {game} in Steam")
+  fl!("locating", game = game)
 }
 
 /// Why the user is asked to choose `game`'s folder by hand.
 pub fn fallback(game: &str, reason: &NotFound) -> String {
   match reason {
-    NotFound::NotOnSteam => {
-      format!("{game} is not a Steam game, so choose the folder it is installed in.")
-    }
-    NotFound::NoSteam => {
-      format!("Steam was not found on this computer, so choose the folder {game} is installed in.")
-    }
-    NotFound::NotInstalled => {
-      format!("Steam does not have {game} installed, so choose the folder it is installed in.")
-    }
-    NotFound::Unreadable(reason) => format!(
-      "Steam's game list could not be read ({reason}), so choose the folder {game} is installed in."
-    ),
+    NotFound::NotOnSteam => fl!("fallback-not-on-steam", game = game),
+    NotFound::NoSteam => fl!("fallback-no-steam", game = game),
+    NotFound::NotInstalled => fl!("fallback-not-installed", game = game),
+    NotFound::Unreadable(reason) => fl!("fallback-unreadable", game = game, reason = reason),
   }
 }
 
 pub fn refusal(game: &str, refusal: &Refusal) -> Failure {
-  let folder = refusal.folder.display();
+  let folder = refusal.folder.display().to_string();
 
   match &refusal.reason {
     FolderRefusal::MissingExecutable { expected } => Failure {
-      headline: format!("This folder does not contain {game}"),
-      detail: format!("Looked in {folder} for {}.", expected.join(" or ")),
-      next: format!("Choose the folder {game} is installed in."),
+      headline: fl!("refusal-missing-headline", game = game),
+      detail: fl!(
+        "refusal-missing-detail",
+        folder = folder,
+        expected = expected.join(&fl!("list-or"))
+      ),
+      next: fl!("refusal-missing-next", game = game),
     },
     FolderRefusal::Unreadable(reason) => Failure {
-      headline: "This folder could not be read".to_string(),
+      headline: fl!("refusal-unreadable-headline"),
       detail: format!("{folder}: {reason}"),
-      next: "Choose another folder, or check that you can open this one.".to_string(),
+      next: fl!("refusal-unreadable-next"),
     },
     FolderRefusal::NotSteam => Failure {
-      headline: "This folder is not a Steam install".to_string(),
-      detail: format!("Looked in {folder} for {STEAM_LIBRARY}."),
-      next: "Choose the folder Steam is installed in.".to_string(),
+      headline: fl!("refusal-not-steam-headline"),
+      detail: fl!(
+        "refusal-not-steam-detail",
+        folder = folder,
+        library = STEAM_LIBRARY
+      ),
+      next: fl!("refusal-not-steam-next"),
     },
   }
 }
 
-pub const SETTINGS: &str = "Settings";
-pub const BACK: &str = "Back";
-pub const CHANGE: &str = "Change";
-pub const GAME_FOLDER: &str = "Game folder";
-pub const STEAM_FOLDER: &str = "Steam folder";
-pub const STEAM_FOLDER_FOUND: &str = "Found on this computer";
-pub const LAUNCH_ARGUMENTS: &str = "Launch arguments";
-pub const LAUNCH_ARGUMENTS_HINT: &str = "Added after the mod loader's own on modded and vanilla launches. Put double quotes around an argument with spaces. Saved when you leave settings or close Rivet.";
-pub const EVERY_GAME: &str = "Every game";
-pub const RUNS_WITH: &str = "Runs with";
-pub const RUNTIME_DETECT: &str = "Detect";
-pub const RUNTIME_NATIVE: &str = "Native";
-pub const RUNTIME_PROTON: &str = "Proton";
-pub const RUNTIME_HINT: &str =
-  "Detect picks Proton when the game folder holds only the Windows build. Takes effect at once.";
+pub fn settings() -> String {
+  fl!("settings")
+}
+pub fn back() -> String {
+  fl!("back")
+}
+pub fn change() -> String {
+  fl!("change")
+}
+pub fn game_folder() -> String {
+  fl!("game-folder")
+}
+pub fn steam_folder() -> String {
+  fl!("steam-folder")
+}
+pub fn steam_folder_found() -> String {
+  fl!("steam-folder-found")
+}
+pub fn launch_arguments() -> String {
+  fl!("launch-arguments")
+}
+pub fn launch_arguments_hint() -> String {
+  fl!("launch-arguments-hint")
+}
+pub fn every_game() -> String {
+  fl!("every-game")
+}
+pub fn runs_with() -> String {
+  fl!("runs-with")
+}
+pub fn runtime_detect() -> String {
+  fl!("runtime-detect")
+}
+pub fn runtime_native() -> String {
+  fl!("runtime-native")
+}
+pub fn runtime_proton() -> String {
+  fl!("runtime-proton")
+}
+pub fn runtime_hint() -> String {
+  fl!("runtime-hint")
+}
 
-pub const DISPLAY: &str = "Display";
-pub const THEME: &str = "Theme";
-pub const THEME_DEFAULT: &str = "Default";
-pub const THEME_ONE: &str = "One";
-pub const APPEARANCE: &str = "Appearance";
-pub const APPEARANCE_SYSTEM: &str = "Match system";
-pub const APPEARANCE_LIGHT: &str = "Light";
-pub const APPEARANCE_DARK: &str = "Dark";
-pub const INTERFACE_SIZE: &str = "Interface size";
-pub const INTERFACE_SIZE_AUTO: &str = "Auto";
+pub fn display() -> String {
+  fl!("display")
+}
+pub fn theme() -> String {
+  fl!("theme")
+}
+pub fn theme_default() -> String {
+  fl!("theme-default")
+}
+pub fn theme_one() -> String {
+  fl!("theme-one")
+}
+pub fn appearance() -> String {
+  fl!("appearance")
+}
+pub fn appearance_system() -> String {
+  fl!("appearance-system")
+}
+pub fn appearance_light() -> String {
+  fl!("appearance-light")
+}
+pub fn appearance_dark() -> String {
+  fl!("appearance-dark")
+}
+pub fn interface_size() -> String {
+  fl!("interface-size")
+}
+pub fn interface_size_auto() -> String {
+  fl!("interface-size-auto")
+}
 
 /// An interface size as settings offer it.
 ///
@@ -216,8 +308,12 @@ pub fn percent(size: u16) -> String {
   format!("{size}%")
 }
 
-pub const LOADER_FILES: &str = "Loader files";
-pub const REMOVE: &str = "Remove";
+pub fn loader_files_label() -> String {
+  fl!("loader-files-label")
+}
+pub fn remove() -> String {
+  fl!("remove")
+}
 
 /// How many files launches copied into the game folder and have not been
 /// removed, such as `2 files copied into the game folder`.
@@ -230,60 +326,80 @@ pub const REMOVE: &str = "Remove";
 /// assert_eq!(loader_files(3), "3 files copied into the game folder");
 /// ```
 pub fn loader_files(count: usize) -> String {
-  match count {
-    0 => "None in the game folder".to_string(),
-    1 => "1 file copied into the game folder".to_string(),
-    count => format!("{count} files copied into the game folder"),
-  }
+  fl!("loader-files-count", count = count)
 }
 
-pub const LOADER_FILES_HINT: &str = "Some modded launches copy the mod loader into the game folder. Remove takes out what Rivet copied and leaves anything you changed.";
+pub fn loader_files_hint() -> String {
+  fl!("loader-files-hint")
+}
 
 pub fn settings_title(game: &str) -> String {
-  format!("{game} settings")
+  fl!("settings-title", game = game)
 }
 
 pub fn settings_error(error: &SettingsError) -> Failure {
   match error {
     SettingsError::Load(detail) => Failure {
-      headline: "Your settings could not be read".to_string(),
+      headline: fl!("settings-unread-headline"),
       detail: detail.clone(),
-      next: "Choose your game again. Saving replaces the unreadable file.".to_string(),
+      next: fl!("settings-unread-next"),
     },
     SettingsError::Save(detail) => Failure {
-      headline: "Your settings could not be saved".to_string(),
+      headline: fl!("settings-unsaved-headline"),
       detail: detail.clone(),
-      next: "This choice is forgotten when the app closes. Check that the settings folder can be written to.".to_string(),
+      next: fl!("settings-unsaved-next"),
     },
+  }
+}
+
+pub fn language() -> String {
+  fl!("language")
+}
+
+/// Each language the Language setting offers, named in itself.
+pub fn language_choice(language: Language) -> String {
+  match language {
+    Language::System => fl!("language-system"),
+    Language::English => fl!("language-english"),
+    Language::Spanish => fl!("language-spanish"),
+    Language::LatinAmericanSpanish => fl!("language-latin-american-spanish"),
+    Language::German => fl!("language-german"),
+    Language::French => fl!("language-french"),
+    Language::Polish => fl!("language-polish"),
+    Language::BrazilianPortuguese => fl!("language-brazilian-portuguese"),
+    Language::Russian => fl!("language-russian"),
+    Language::Japanese => fl!("language-japanese"),
+    Language::SimplifiedChinese => fl!("language-simplified-chinese"),
+    Language::Korean => fl!("language-korean"),
   }
 }
 
 /// The list could not be refreshed, and an older one is shown.
 pub fn stale(reason: &str) -> Failure {
   Failure {
-    headline: "The mod list may be out of date".to_string(),
+    headline: fl!("stale-headline"),
     detail: reason.to_string(),
-    next: "Check your connection, then press Refresh.".to_string(),
+    next: fl!("check-connection-refresh"),
   }
 }
 
 /// The list could not be fetched, and none is cached.
 pub fn unavailable(reason: &str) -> Failure {
   Failure {
-    headline: "The mod list could not be fetched".to_string(),
+    headline: fl!("unavailable-headline"),
     detail: reason.to_string(),
-    next: "Check your connection, then press Refresh.".to_string(),
+    next: fl!("check-connection-refresh"),
   }
 }
 
 /// A package's author and latest version, such as `by Owner, 1.2.0`.
 pub fn byline(owner: &str, version: &str) -> String {
-  format!("by {owner}, {version}")
+  fl!("byline", owner = owner, version = version)
 }
 
 /// A Thunderstore package's author, such as `by Owner`.
 pub fn author(owner: &str) -> String {
-  format!("by {owner}")
+  fl!("author", owner = owner)
 }
 
 /// A download count in at most four characters: ten million and up in whole
@@ -331,43 +447,76 @@ pub fn one_paragraph(text: &str) -> String {
   text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-pub const INSTALL: &str = "Install";
-pub const INSTALLED: &str = "Installed";
+pub fn install() -> String {
+  fl!("install")
+}
+pub fn installed_label() -> String {
+  fl!("installed-label")
+}
 /// The detail pane's line in a game whose mods Rivet cannot install.
-pub const MODS_UNSUPPORTED: &str =
-  "Rivet can't install this game's mods yet. You can still launch it vanilla.";
-pub const CANCEL: &str = "Cancel";
-pub const DISMISS: &str = "Dismiss";
-pub const NO_DEPENDENCIES: &str = "Nothing else comes with it.";
-pub const WITH_DEPENDENCIES: &str = "These come with it:";
-pub const STARTING_INSTALL: &str = "Starting";
+pub fn mods_unsupported() -> String {
+  fl!("mods-unsupported")
+}
+pub fn cancel() -> String {
+  fl!("cancel")
+}
+pub fn dismiss() -> String {
+  fl!("dismiss")
+}
+pub fn no_dependencies() -> String {
+  fl!("no-dependencies")
+}
+pub fn with_dependencies() -> String {
+  fl!("with-dependencies")
+}
+pub fn starting_install() -> String {
+  fl!("starting-install")
+}
 
 /// The question asked before an install, such as `Install Owner-Mod 1.0.0?`.
 pub fn confirm_install(package: &Planned) -> String {
-  format!("Install {} {}?", package.full_name, package.version)
+  fl!(
+    "confirm-install",
+    package = package.full_name.as_str(),
+    version = package.version.as_str()
+  )
 }
 
 /// The question an install link asks, such as `Install Owner-Mod 1.0.0?`.
 pub fn confirm_link_install(link: &InstallLink) -> String {
-  format!("Install {} {}?", link.full_name(), link.version)
+  fl!(
+    "confirm-install",
+    package = link.full_name(),
+    version = link.version.to_string()
+  )
 }
 
-pub const GAME: &str = "Game";
-pub const PROFILE: &str = "Profile";
-pub const CHOOSE_GAME: &str = "Choose a game";
-pub const LINK_GAMES_LEAD: &str =
-  "Thunderstore lists this mod for more than one of your games. Choose the one to install it into.";
-pub const LINK_LEAD: &str =
-  "It comes with everything it needs. Rivet switches to the game and profile you choose.";
+pub fn game() -> String {
+  fl!("game")
+}
+pub fn profile() -> String {
+  fl!("profile")
+}
+pub fn choose_game() -> String {
+  fl!("choose-game")
+}
+pub fn link_games_lead() -> String {
+  fl!("link-games-lead")
+}
+pub fn link_lead() -> String {
+  fl!("link-lead")
+}
 
 /// One package in the confirmation list, such as `Owner-Lib 1.0.0`.
 pub fn planned(package: &Planned) -> String {
-  let line = format!("{} {}", package.full_name, package.version);
-
   if package.installed {
-    format!("{line} (already installed)")
+    fl!(
+      "planned-already-installed",
+      package = package.full_name.as_str(),
+      version = package.version.as_str()
+    )
   } else {
-    line
+    format!("{} {}", package.full_name, package.version)
   }
 }
 
@@ -375,9 +524,9 @@ pub fn planned(package: &Planned) -> String {
 /// ahead.
 pub fn missing_dependencies(missing: &[String]) -> Failure {
   Failure {
-    headline: "This mod cannot be installed".to_string(),
-    detail: format!("Thunderstore does not have {}.", missing.join(", ")),
-    next: "Press Refresh in case they were added since, or choose another mod.".to_string(),
+    headline: fl!("missing-dependencies-headline"),
+    detail: fl!("thunderstore-lacks", missing = missing.join(", ")),
+    next: fl!("missing-dependencies-next"),
   }
 }
 
@@ -385,26 +534,31 @@ pub fn missing_dependencies(missing: &[String]) -> Failure {
 /// 40%`.
 pub fn installing(package: &str, progress: Option<&Progress>) -> String {
   let Some(progress) = progress else {
-    return format!("Installing {package}: {STARTING_INSTALL}");
+    return fl!("installing", package = package, step = starting_install());
   };
-  let stage = stage(progress.stage);
   let amount = match progress.total {
     Some(total) if total > 0 => format!(", {}%", progress.done.saturating_mul(100) / total),
     _ => String::new(),
   };
 
-  format!("Installing {package}: {stage} {}{amount}", progress.package)
+  fl!(
+    "installing-progress",
+    package = package,
+    stage = stage(progress.stage),
+    target = progress.package.as_str(),
+    amount = amount
+  )
 }
 
 /// What an operation is doing to one package, such as `unpacking`.
-fn stage(stage: Stage) -> &'static str {
+fn stage(stage: Stage) -> String {
   match stage {
-    Stage::Downloading => "downloading",
-    Stage::Extracting => "unpacking",
-    Stage::Installing => "copying",
-    Stage::Uninstalling => "uninstalling",
-    Stage::Enabling => "enabling",
-    Stage::Disabling => "disabling",
+    Stage::Downloading => fl!("stage-downloading"),
+    Stage::Extracting => fl!("stage-extracting"),
+    Stage::Installing => fl!("stage-installing"),
+    Stage::Uninstalling => fl!("stage-uninstalling"),
+    Stage::Enabling => fl!("stage-enabling"),
+    Stage::Disabling => fl!("stage-disabling"),
   }
 }
 
@@ -412,42 +566,54 @@ fn stage(stage: Stage) -> &'static str {
 pub fn installed(package: &str, installed: &[String]) -> String {
   let others = installed.iter().filter(|name| *name != package).count();
 
-  match others {
-    0 if installed.is_empty() => format!("{package} was already installed."),
-    0 => format!("Installed {package}."),
-    1 => format!("Installed {package} and 1 dependency."),
-    others => format!("Installed {package} and {others} dependencies."),
+  if installed.is_empty() {
+    return fl!("installed-already", package = package);
   }
+
+  fl!("installed-with", package = package, count = others)
 }
 
 /// An install that failed, naming what failed and what it changed.
 pub fn install_failed(package: &str, failed: &[FailedPackage], installed: &[String]) -> Failure {
-  let detail = failed
-    .iter()
-    .map(|failure| format!("{}: {}", failure.package, failure.reason))
-    .collect::<Vec<_>>()
-    .join("\n");
   let next = match installed {
-    [] => "Nothing in your profile was changed.".to_string(),
-    installed => format!(
-      "These were installed before it failed: {}.",
-      installed.join(", ")
-    ),
+    [] => fl!("nothing-changed"),
+    installed => fl!("install-failed-partial", installed = installed.join(", ")),
   };
 
   Failure {
-    headline: format!("{package} could not be installed"),
-    detail,
+    headline: fl!("install-failed", package = package),
+    detail: failure_lines(failed),
     next,
   }
 }
 
-pub const TAB_BROWSE: &str = "Find mods";
-pub const TAB_INSTALLED: &str = "In this profile";
-pub const INSTALLED_SEARCH_PLACEHOLDER: &str = "Search this profile";
-pub const SORT_NAME: &str = "Name";
-pub const SORT_AUTHOR: &str = "Author";
-pub const SORT_NEWEST: &str = "Newest";
+/// Each failed package with why, one to a line.
+fn failure_lines(failed: &[FailedPackage]) -> String {
+  failed
+    .iter()
+    .map(|failure| format!("{}: {}", failure.package, failure.reason))
+    .collect::<Vec<_>>()
+    .join("\n")
+}
+
+pub fn tab_browse() -> String {
+  fl!("tab-browse")
+}
+pub fn tab_installed() -> String {
+  fl!("tab-installed")
+}
+pub fn installed_search_placeholder() -> String {
+  fl!("installed-search-placeholder")
+}
+pub fn sort_name() -> String {
+  fl!("sort-name")
+}
+pub fn sort_author() -> String {
+  fl!("sort-author")
+}
+pub fn sort_newest() -> String {
+  fl!("sort-newest")
+}
 
 /// The label of the menu choosing the profile's sort, naming the current one.
 ///
@@ -459,18 +625,28 @@ pub const SORT_NEWEST: &str = "Newest";
 /// ```
 pub fn installed_sort_menu(sort: Sort) -> String {
   let name = match sort {
-    Sort::Name => SORT_NAME,
-    Sort::Author => SORT_AUTHOR,
-    Sort::Newest => SORT_NEWEST,
+    Sort::Name => sort_name(),
+    Sort::Author => sort_author(),
+    Sort::Newest => sort_newest(),
   };
 
-  format!("Sort: {name}")
+  fl!("sort-menu", sort = name)
 }
-pub const UNINSTALL: &str = "Uninstall";
-pub const ENABLE_ALL: &str = "Enable all";
-pub const DISABLE_ALL: &str = "Disable all";
-pub const UPDATE: &str = "Update";
-pub const UPDATE_ALL: &str = "Update all";
+pub fn uninstall() -> String {
+  fl!("uninstall")
+}
+pub fn enable_all() -> String {
+  fl!("enable-all")
+}
+pub fn disable_all() -> String {
+  fl!("disable-all")
+}
+pub fn update() -> String {
+  fl!("update")
+}
+pub fn update_all() -> String {
+  fl!("update-all")
+}
 
 /// How many of the profile's mods an update would change, over the list.
 ///
@@ -481,24 +657,32 @@ pub const UPDATE_ALL: &str = "Update all";
 /// assert_eq!(updates_available(2), "2 updates available");
 /// ```
 pub fn updates_available(count: usize) -> String {
-  match count {
-    1 => "1 update available".to_string(),
-    count => format!("{count} updates available"),
-  }
+  fl!("updates-available", count = count)
 }
 
-pub const DEPRECATED: &str = "Deprecated";
-pub const PINNED: &str = "Pinned";
-pub const UNPIN: &str = "Unpin";
-pub const CHOOSE_VERSION: &str = "Choose version";
-pub const VERSION: &str = "Version";
-pub const PIN_HINT: &str =
-  "A version you choose is pinned, so updates leave it alone until you unpin it.";
+pub fn deprecated() -> String {
+  fl!("deprecated")
+}
+pub fn pinned() -> String {
+  fl!("pinned")
+}
+pub fn unpin() -> String {
+  fl!("unpin")
+}
+pub fn choose_version() -> String {
+  fl!("choose-version")
+}
+pub fn version() -> String {
+  fl!("version")
+}
+pub fn pin_hint() -> String {
+  fl!("pin-hint")
+}
 
 /// The version menu's entry for the latest version, such as `Latest
 /// (2.0.0)`.
 pub fn latest_version(version: &str) -> String {
-  format!("Latest ({version})")
+  fl!("latest-version", version = version)
 }
 
 /// What Update all left alone for being pinned.
@@ -510,29 +694,31 @@ pub fn latest_version(version: &str) -> String {
 /// assert_eq!(pinned_skipped(2), "Left 2 pinned mods as they are");
 /// ```
 pub fn pinned_skipped(count: usize) -> String {
-  match count {
-    1 => "Left 1 pinned mod as it is".to_string(),
-    count => format!("Left {count} pinned mods as they are"),
-  }
+  fl!("pinned-skipped", count = count)
 }
 
-pub const UNPIN_TO_UPDATE: &str = "Unpin a mod to update it.";
+pub fn unpin_to_update() -> String {
+  fl!("unpin-to-update")
+}
 
 /// A mod that could not be unpinned, such as `Owner-Mod could not be
 /// unpinned`.
 pub fn unpin_failed(package: &str) -> String {
-  format!("{package} could not be unpinned")
+  fl!("unpin-failed", package = package)
 }
 
-pub const PINS_UNREAD: &str = "This profile's pins could not be read";
+pub fn pins_unread() -> String {
+  fl!("pins-unread")
+}
 
-pub const PINS_UNREAD_NEXT: &str =
-  "Mods show as unpinned and can be updated until the pin file is fixed or deleted.";
+pub fn pins_unread_next() -> String {
+  fl!("pins-unread-next")
+}
 
 /// The badge of an installed mod with a newer version, such as `1.2.0
 /// available`.
 pub fn update_available(version: &str) -> String {
-  format!("{version} available")
+  fl!("update-available", version = version)
 }
 
 /// The badge of an installed mod missing mods it needs.
@@ -544,49 +730,63 @@ pub fn update_available(version: &str) -> String {
 /// assert_eq!(missing_badge(&["A-B".to_string(), "C-D".to_string()]), "Missing 2 dependencies");
 /// ```
 pub fn missing_badge(missing: &[String]) -> String {
-  match missing.len() {
-    1 => "Missing 1 dependency".to_string(),
-    count => format!("Missing {count} dependencies"),
-  }
+  fl!("missing-badge", count = missing.len())
 }
 /// The name of a mod's on/off switch.
-pub const ENABLED: &str = "Enabled";
-pub const MOD_LOADER: &str = "Mod loader";
-pub const NO_INSTALLED: &str = "No mods are installed in this profile.";
-pub const NO_INSTALLED_MATCHES: &str = "No mod in this profile matches your search and categories.";
-pub const PACKAGE_ONLY: &str = "This mod only";
-pub const WITH_DEPENDANTS: &str = "Including the mods that need it";
-pub const CHECKING_UNINSTALL: &str = "Checking what uninstalling removes";
-pub const DELETE_FOLDERS: &str = "Delete them";
-pub const KEEP_FOLDERS: &str = "Keep them";
-pub const UNTRACKED_LEAD: &str =
-  "These folders in the profile belong to no installed mod. Uninstalling can delete them too:";
-
-fn removal_verb(removal: Removal) -> &'static str {
-  match removal {
-    Removal::Disable => "Disable",
-    Removal::Uninstall => "Uninstall",
-  }
+pub fn enabled() -> String {
+  fl!("enabled")
+}
+pub fn mod_loader() -> String {
+  fl!("mod-loader")
+}
+pub fn no_installed() -> String {
+  fl!("no-installed")
+}
+pub fn no_installed_matches() -> String {
+  fl!("no-installed-matches")
+}
+pub fn package_only() -> String {
+  fl!("package-only")
+}
+pub fn with_dependants() -> String {
+  fl!("with-dependants")
+}
+pub fn checking_uninstall() -> String {
+  fl!("checking-uninstall")
+}
+pub fn delete_folders() -> String {
+  fl!("delete-folders")
+}
+pub fn keep_folders() -> String {
+  fl!("keep-folders")
+}
+pub fn untracked_lead() -> String {
+  fl!("untracked-lead")
 }
 
 /// The question asked when other mods need the one being disabled or
 /// uninstalled, such as `Uninstall Owner-Lib? These mods need it:`.
 pub fn dependants_question(removal: Removal, package: &str) -> String {
-  format!("{} {package}? These mods need it:", removal_verb(removal))
+  let removal = match removal {
+    Removal::Disable => "disable",
+    Removal::Uninstall => "uninstall",
+  };
+
+  fl!("dependants-question", removal = removal, package = package)
 }
 
 /// The question asked before an uninstall that could delete folders no mod
 /// owns, such as `Uninstall Owner-Mod?`.
 pub fn untracked_question(packages: &[String]) -> String {
-  format!("Uninstall {}?", subject(packages))
+  fl!("untracked-question", subject = subject(packages))
 }
 
 /// An uninstall the profile refused before anything changed.
 pub fn uninstall_refused(packages: &[String], reason: &str) -> Failure {
   Failure {
-    headline: format!("{} cannot be uninstalled", subject(packages)),
+    headline: fl!("uninstall-refused", subject = subject(packages)),
     detail: reason.to_string(),
-    next: "Nothing in your profile was changed.".to_string(),
+    next: fl!("nothing-changed"),
   }
 }
 
@@ -594,25 +794,26 @@ pub fn uninstall_refused(packages: &[String], reason: &str) -> Failure {
 fn subject(packages: &[String]) -> String {
   match packages {
     [package] => package.clone(),
-    packages => format!("{} mods", packages.len()),
+    packages => mod_count(packages.len()),
   }
 }
 
-fn action_verbs(action: &Action) -> (&'static str, &'static str, &'static str) {
+/// The selector each operation's messages pick their verb by.
+fn action_key(action: &Action) -> &'static str {
   match action {
-    Action::Install(_) => ("Installing", "Installed", "installed"),
-    Action::Update(_) => ("Updating", "Updated", "updated"),
-    Action::Uninstall(_) => ("Uninstalling", "Uninstalled", "uninstalled"),
-    Action::SetEnabled { enabled: true, .. } => ("Enabling", "Enabled", "enabled"),
-    Action::SetEnabled { enabled: false, .. } => ("Disabling", "Disabled", "disabled"),
-    Action::Import(_) => ("Importing", "Imported", "imported"),
+    Action::Install(_) => "install",
+    Action::Update(_) => "update",
+    Action::Uninstall(_) => "uninstall",
+    Action::SetEnabled { enabled: true, .. } => "enable",
+    Action::SetEnabled { enabled: false, .. } => "disable",
+    Action::Import(_) => "import",
   }
 }
 
 /// The game and profile an operation changes, such as `Valheim, Default
 /// profile`.
 pub fn place(game: &str, profile: &str) -> String {
-  format!("{game}, {profile} profile")
+  fl!("place", game = game, profile = profile)
 }
 
 /// How many operations wait behind the running one.
@@ -624,7 +825,7 @@ pub fn place(game: &str, profile: &str) -> String {
 /// assert_eq!(waiting(3), "3 more waiting");
 /// ```
 pub fn waiting(count: usize) -> String {
-  format!("{count} more waiting")
+  fl!("waiting", count = count)
 }
 
 /// A running operation, with the package and stage it is on when known.
@@ -662,11 +863,11 @@ pub fn running(action: &Action, progress: Option<&Progress>) -> String {
   }
 
   match progress {
-    Some(progress) if action.packages() != std::slice::from_ref(&progress.package) => format!(
-      "{}: {} {}",
-      changing_packages(action),
-      stage(progress.stage),
-      progress.package
+    Some(progress) if action.packages() != std::slice::from_ref(&progress.package) => fl!(
+      "running-step",
+      changing = changing_packages(action),
+      stage = stage(progress.stage),
+      package = progress.package.as_str()
     ),
     _ => changing_packages(action),
   }
@@ -674,10 +875,7 @@ pub fn running(action: &Action, progress: Option<&Progress>) -> String {
 
 /// A running operation asked to stop after the package it is on.
 pub fn stopping(action: &Action, progress: Option<&Progress>) -> String {
-  format!(
-    "{}. Stopping after the current mod.",
-    running(action, progress)
-  )
+  fl!("stopping", running = running(action, progress))
 }
 
 /// An operation that went through, such as `Enabled Owner-Mod.`.
@@ -717,82 +915,93 @@ pub fn operation_failed(action: &Action, failed: &[FailedPackage], changed: &[St
 /// );
 /// ```
 pub fn import_failed(failed: &[FailedPackage], installed: &[String]) -> Failure {
-  let detail = failed
-    .iter()
-    .map(|failure| format!("{}: {}", failure.package, failure.reason))
-    .collect::<Vec<_>>()
-    .join("\n");
   let next = match installed {
-    [] => "Nothing was installed.".to_string(),
-    installed => format!("These were installed: {}.", installed.join(", ")),
+    [] => fl!("import-failed-none"),
+    installed => fl!("import-failed-some", installed = installed.join(", ")),
   };
 
   Failure {
-    headline: "The import did not finish".to_string(),
-    detail,
-    next: format!("{next} Config files are restored only once every mod installs."),
+    headline: fl!("import-failed-headline"),
+    detail: failure_lines(failed),
+    next: fl!("import-failed-next", next = next),
   }
 }
 
 /// An operation the user cancelled, naming what it changed first.
 pub fn cancelled(action: &Action, changed: &[String]) -> String {
-  let doing = action_verbs(action).0.to_lowercase();
-  let subject = subject(action.packages());
+  let (action, subject) = (action_key(action), subject(action.packages()));
 
   match changed {
-    [] => format!("Cancelled {doing} {subject}. Nothing was changed."),
-    changed => format!(
-      "Cancelled {doing} {subject} after changing {}.",
-      changed.join(", ")
+    [] => fl!("cancelled-nothing", action = action, subject = subject),
+    changed => fl!(
+      "cancelled-partial",
+      action = action,
+      subject = subject,
+      changed = changed.join(", ")
     ),
   }
 }
 
-pub const CLOSE_HEADLINE: &str = "Changes to your profiles are still running";
-pub const CLOSE_DETAIL: &str = "Closing now could leave a profile half changed.";
-pub const CLOSE_WAIT: &str = "Wait for them, then close";
-pub const CLOSE_CANCEL: &str = "Cancel after the current mod, then close";
-pub const KEEP_OPEN: &str = "Keep Rivet open";
-pub const CLOSING_WHEN_DONE: &str = "Rivet closes once the running changes end.";
+pub fn close_headline() -> String {
+  fl!("close-headline")
+}
+pub fn close_detail() -> String {
+  fl!("close-detail")
+}
+pub fn close_wait() -> String {
+  fl!("close-wait")
+}
+pub fn close_cancel() -> String {
+  fl!("close-cancel")
+}
+pub fn keep_open() -> String {
+  fl!("keep-open")
+}
+pub fn closing_when_done() -> String {
+  fl!("closing-when-done")
+}
 
 /// A running uninstall, enable, or disable, such as `Disabling 3 mods`.
 pub fn changing_packages(action: &Action) -> String {
-  format!("{} {}", action_verbs(action).0, subject(action.packages()))
+  fl!(
+    "changing-packages",
+    action = action_key(action),
+    subject = subject(action.packages())
+  )
 }
 
 /// A finished uninstall, enable, or disable, such as `Enabled Owner-Mod.`.
 pub fn changed(action: &Action, changed: &[String]) -> String {
   if changed.is_empty() {
-    return "Nothing needed changing.".to_string();
+    return fl!("nothing-needed-changing");
   }
 
-  format!("{} {}.", action_verbs(action).1, subject(changed))
+  fl!(
+    "changed-packages",
+    action = action_key(action),
+    subject = subject(changed)
+  )
 }
 
 /// An uninstall, enable, or disable that failed, naming what failed and what
 /// it changed.
 pub fn change_failed(action: &Action, failed: &[FailedPackage], changed: &[String]) -> Failure {
-  let detail = failed
-    .iter()
-    .map(|failure| format!("{}: {}", failure.package, failure.reason))
-    .collect::<Vec<_>>()
-    .join("\n");
   let next = match changed {
-    [] => "Nothing in your profile was changed.".to_string(),
-    changed => format!(
-      "These were {} before it failed: {}.",
-      action_verbs(action).2,
-      changed.join(", ")
+    [] => fl!("nothing-changed"),
+    changed => fl!(
+      "change-failed-partial",
+      action = action_key(action),
+      changed = changed.join(", ")
     ),
   };
 
   Failure {
-    headline: format!(
-      "{} could not be {}",
-      subject(action.packages()),
-      action_verbs(action).2
+    headline: fl!(
+      "change-failed",
+      action = action_key(action),
+      subject = subject(action.packages())
     ),
-    detail,
+    detail: failure_lines(failed),
     next,
   }
 }
@@ -800,26 +1009,41 @@ pub fn change_failed(action: &Action, failed: &[FailedPackage], changed: &[Strin
 /// The profile could not be created or read.
 pub fn profile_failed(profile: &str, reason: &str) -> Failure {
   Failure {
-    headline: format!("The {profile} profile could not be opened"),
+    headline: fl!("profile-failed-headline", profile = profile),
     detail: reason.to_string(),
-    next: "Mods cannot be installed until it opens. Check that the app's data folder can be written to, then switch game and back.".to_string(),
+    next: fl!("profile-failed-next"),
   }
 }
 
-pub const LAUNCH_MODDED: &str = "Launch modded";
-pub const LAUNCH_VANILLA: &str = "Launch vanilla";
-pub const COPY: &str = "Copy";
-pub const CHECK_AGAIN: &str = "Check again";
-pub const STEAM_OPTION_LEAD: &str = "Mods load only when Steam's launch options for this game hold this line. Paste it into the game's launch options in Steam, under Properties:";
-pub const STEAM_OPTION_CHECKING: &str = "Checking Steam's launch options";
-pub const STEAM_OPTION_NOT_SET: &str = "Steam's saved launch options do not have this line. Steam saves them when it closes, so after pasting it, restart Steam. Rivet checks again when you come back to it, or press Check again.";
+pub fn launch_modded() -> String {
+  fl!("launch-modded")
+}
+pub fn launch_vanilla() -> String {
+  fl!("launch-vanilla")
+}
+pub fn copy() -> String {
+  fl!("copy")
+}
+pub fn check_again() -> String {
+  fl!("check-again")
+}
+pub fn steam_option_lead() -> String {
+  fl!("steam-option-lead")
+}
+pub fn steam_option_checking() -> String {
+  fl!("steam-option-checking")
+}
+pub fn steam_option_not_set() -> String {
+  fl!("steam-option-not-set")
+}
 
 /// Steam's launch options could not be read, so whether the line is set is
 /// unknown.
 pub fn steam_option_unknown(reason: &str) -> String {
-  format!("Could not tell whether the launch option is set: {reason}")
+  fl!("steam-option-unknown", reason = reason)
 }
 
+/// The selector launch messages pick vanilla or modded by.
 fn mode(mode: LaunchMode) -> &'static str {
   match mode {
     LaunchMode::Vanilla => "vanilla",
@@ -829,17 +1053,17 @@ fn mode(mode: LaunchMode) -> &'static str {
 
 /// A launch being prepared, such as `Starting Valheim modded`.
 pub fn launching(game: &str, launch: LaunchMode) -> String {
-  format!("Starting {game} {}", mode(launch))
+  fl!("launching", game = game, mode = mode(launch))
 }
 
 /// A launch that started the game, such as `Started Valheim vanilla.`.
 pub fn launched(game: &str, launch: LaunchMode) -> String {
-  format!("Started {game} {}.", mode(launch))
+  fl!("launched", game = game, mode = mode(launch))
 }
 
 /// A mod loader's name as its authors write it.
-fn loader_name(loader: LoaderKind) -> &'static str {
-  match loader {
+fn loader_name(loader: LoaderKind) -> String {
+  let name = match loader {
     LoaderKind::BepInEx => "BepInEx",
     LoaderKind::BepisLoader => "BepisLoader",
     LoaderKind::GdWeave => "GDWeave",
@@ -851,13 +1075,15 @@ fn loader_name(loader: LoaderKind) -> &'static str {
     LoaderKind::Rivet => "Rivet",
     LoaderKind::Shimloader => "Shimloader",
     LoaderKind::Umm => "Unity Mod Manager",
-    _ => "its mod loader",
-  }
+    _ => return fl!("loader-unknown"),
+  };
+
+  name.to_string()
 }
 
 /// A launch that did not start the game.
 pub fn launch_failed(game: &str, launch: LaunchMode, failure: &LaunchFailure) -> Failure {
-  let headline = format!("{game} could not be started {}", mode(launch));
+  let headline = fl!("launch-failed", game = game, mode = mode(launch));
 
   match failure {
     LaunchFailure::NoModLoader(loader) => {
@@ -865,117 +1091,135 @@ pub fn launch_failed(game: &str, launch: LaunchMode, failure: &LaunchFailure) ->
 
       Failure {
         headline,
-        detail: format!("Mods load through {loader}, which this profile does not have."),
-        next: format!("Install {loader} from the list, or launch vanilla."),
+        detail: fl!("launch-no-loader-detail", loader = loader.as_str()),
+        next: fl!("launch-no-loader-next", loader = loader),
       }
     }
     LaunchFailure::MissingGameFolder(folder) => Failure {
       headline,
-      detail: format!("{} does not exist.", folder.display()),
-      next: "Switch game and choose the folder the game is installed in.".to_string(),
+      detail: fl!(
+        "launch-missing-folder-detail",
+        folder = folder.display().to_string()
+      ),
+      next: fl!("launch-missing-folder-next"),
     },
     LaunchFailure::Other(reason) => Failure {
       headline,
       detail: reason.clone(),
-      next: "Check that the game is installed and Steam is running, then try again.".to_string(),
+      next: fl!("launch-other-next"),
     },
   }
 }
 
-/// The tooltip and accessible name of [`NEW_PROFILE_BUTTON`].
-pub const NEW_PROFILE: &str = "New profile…";
+/// The tooltip and accessible name of [`new_profile_button()`].
+pub fn new_profile() -> String {
+  fl!("new-profile")
+}
 /// The label of the button beside the "Profiles" heading that names a new
 /// profile.
-pub const NEW_PROFILE_BUTTON: &str = "New";
-pub const RENAME_PROFILE: &str = "Rename…";
-pub const DUPLICATE_PROFILE: &str = "Duplicate…";
-pub const DELETE_PROFILE: &str = "Delete…";
-pub const PROFILES: &str = "Profiles";
-/// The tooltip and accessible name of [`IMPORT_PROFILE_BUTTON`].
-pub const IMPORT_PROFILE: &str = "Import a profile";
+pub fn new_profile_button() -> String {
+  fl!("new-profile-button")
+}
+pub fn rename_profile() -> String {
+  fl!("rename-profile")
+}
+pub fn duplicate_profile() -> String {
+  fl!("duplicate-profile")
+}
+pub fn delete_profile() -> String {
+  fl!("delete-profile")
+}
+pub fn profiles() -> String {
+  fl!("profiles")
+}
+/// The tooltip and accessible name of [`import_profile_button()`].
+pub fn import_profile() -> String {
+  fl!("import-profile")
+}
 /// The label of the button beside the "Profiles" heading that opens a menu
 /// of the places a profile can be imported from.
-pub const IMPORT_PROFILE_BUTTON: &str = "Import";
-pub const RUNS_NATIVELY: &str = "Runs natively";
-pub const RUNS_UNDER_PROTON: &str = "Runs under Proton";
-pub const DELETE: &str = "Delete";
-pub const SAVE: &str = "Save";
-pub const DELETE_WARNING: &str =
-  "Its mods and their config files are deleted with it. This cannot be undone.";
+pub fn import_profile_button() -> String {
+  fl!("import-profile-button")
+}
+pub fn runs_natively() -> String {
+  fl!("runs-natively")
+}
+pub fn runs_under_proton() -> String {
+  fl!("runs-under-proton")
+}
+pub fn delete() -> String {
+  fl!("delete")
+}
+pub fn save() -> String {
+  fl!("save")
+}
+pub fn delete_warning() -> String {
+  fl!("delete-warning")
+}
 
 /// What the profile name field asks for.
 pub fn name_prompt(naming: &Naming) -> String {
   match naming {
-    Naming::Create => "Name the new profile".to_string(),
-    Naming::Rename(from) => format!("Rename the {from} profile"),
-    Naming::Duplicate(from) => format!("Name the copy of the {from} profile"),
+    Naming::Create => fl!("name-prompt-create"),
+    Naming::Rename(from) => fl!("name-prompt-rename", profile = from.as_str()),
+    Naming::Duplicate(from) => fl!("name-prompt-duplicate", profile = from.as_str()),
   }
 }
 
 /// A profile name that was refused, with the rule it breaks.
 pub fn name_refused(refusal: &NameRefusal) -> Failure {
   let detail = match refusal {
-    NameRefusal::Taken(existing) => format!("There is already a profile named {existing}."),
-    NameRefusal::Invalid(BadName::Empty) => "The name is empty.".to_string(),
-    NameRefusal::Invalid(BadName::Escapes) => {
-      "A name cannot be . or .. or contain / or \\.".to_string()
-    }
-    NameRefusal::Invalid(BadName::DrivePrefix) => {
-      "A name cannot start with a drive letter and a colon, such as C:.".to_string()
-    }
-    NameRefusal::Invalid(BadName::Reserved) => {
-      "Windows keeps this name for a device, such as CON, NUL, or COM1.".to_string()
-    }
+    NameRefusal::Taken(existing) => fl!("name-taken", profile = existing.as_str()),
+    NameRefusal::Invalid(BadName::Empty) => fl!("name-empty"),
+    NameRefusal::Invalid(BadName::Escapes) => fl!("name-escapes"),
+    NameRefusal::Invalid(BadName::DrivePrefix) => fl!("name-drive-prefix"),
+    NameRefusal::Invalid(BadName::Reserved) => fl!("name-reserved"),
     NameRefusal::Invalid(BadName::ForbiddenChar(found)) if found.is_control() => {
-      "A name cannot contain a control character.".to_string()
+      fl!("name-control-character")
     }
     NameRefusal::Invalid(BadName::ForbiddenChar(found)) => {
-      format!("A name cannot contain {found}. Windows does not allow < > : \" | ? * in names.")
+      fl!("name-forbidden-character", found = found.to_string())
     }
-    NameRefusal::Invalid(BadName::TrailingDotOrSpace) => {
-      "A name cannot end with a dot or a space.".to_string()
-    }
+    NameRefusal::Invalid(BadName::TrailingDotOrSpace) => fl!("name-trailing"),
   };
 
   Failure {
-    headline: "That name cannot be used".to_string(),
+    headline: fl!("name-refused-headline"),
     detail,
-    next: "Choose another name.".to_string(),
+    next: fl!("name-refused-next"),
   }
 }
 
 /// How many packages a profile holds, such as `1 mod` or `12 mods`.
 pub fn mod_count(count: usize) -> String {
-  match count {
-    1 => "1 mod".to_string(),
-    count => format!("{count} mods"),
-  }
+  fl!("mod-count", count = count)
 }
 
 /// The question asked before deleting a profile.
 pub fn confirm_delete(name: &str) -> String {
-  format!("Delete the {name} profile?")
+  fl!("confirm-delete", profile = name)
 }
 
 /// A change to the profiles being made, such as `Renaming Modded to Heavy`.
 pub fn changing(change: &ProfileChange) -> String {
   match change {
-    ProfileChange::Create(name) => format!("Creating {name}"),
-    ProfileChange::Rename { from, to } => format!("Renaming {from} to {to}"),
-    ProfileChange::Duplicate { from, to } => format!("Copying {from} to {to}"),
-    ProfileChange::Delete(name) => format!("Deleting {name}"),
+    ProfileChange::Create(name) => fl!("changing-create", profile = name.as_str()),
+    ProfileChange::Rename { from, to } => {
+      fl!("changing-rename", from = from.as_str(), to = to.as_str())
+    }
+    ProfileChange::Duplicate { from, to } => {
+      fl!("changing-duplicate", from = from.as_str(), to = to.as_str())
+    }
+    ProfileChange::Delete(name) => fl!("changing-delete", profile = name.as_str()),
   }
 }
-
-const CHECK_DATA_FOLDER: &str =
-  "Check that the app's data folder can be written to, then try again.";
 
 /// The profiles could not be listed.
 pub fn profiles_unlisted(reason: &str) -> Failure {
   Failure {
-    headline: "Your profiles could not be listed".to_string(),
+    headline: fl!("profiles-unlisted-headline"),
     detail: reason.to_string(),
-    next: CHECK_DATA_FOLDER.to_string(),
+    next: fl!("check-data-folder"),
   }
 }
 
@@ -983,10 +1227,22 @@ pub fn profiles_unlisted(reason: &str) -> Failure {
 /// Heavy`.
 pub fn profile_changed(change: &ProfileChange) -> String {
   match change {
-    ProfileChange::Create(name) => format!("Created the {name} profile"),
-    ProfileChange::Rename { from, to } => format!("Renamed {from} to {to}"),
-    ProfileChange::Duplicate { from, to } => format!("Copied {from} to {to}"),
-    ProfileChange::Delete(name) => format!("Deleted the {name} profile"),
+    ProfileChange::Create(name) => fl!("profile-changed-create", profile = name.as_str()),
+    ProfileChange::Rename { from, to } => {
+      fl!(
+        "profile-changed-rename",
+        from = from.as_str(),
+        to = to.as_str()
+      )
+    }
+    ProfileChange::Duplicate { from, to } => {
+      fl!(
+        "profile-changed-duplicate",
+        from = from.as_str(),
+        to = to.as_str()
+      )
+    }
+    ProfileChange::Delete(name) => fl!("profile-changed-delete", profile = name.as_str()),
   }
 }
 
@@ -994,15 +1250,23 @@ pub fn profile_changed(change: &ProfileChange) -> String {
 /// profile could not be renamed`.
 pub fn profile_change_failed(change: &ProfileChange) -> String {
   match change {
-    ProfileChange::Create(name) => format!("The {name} profile could not be created"),
-    ProfileChange::Rename { from, .. } => format!("The {from} profile could not be renamed"),
-    ProfileChange::Duplicate { from, .. } => format!("The {from} profile could not be copied"),
-    ProfileChange::Delete(name) => format!("The {name} profile could not be deleted"),
+    ProfileChange::Create(name) => fl!("profile-change-failed-create", profile = name.as_str()),
+    ProfileChange::Rename { from, .. } => {
+      fl!("profile-change-failed-rename", profile = from.as_str())
+    }
+    ProfileChange::Duplicate { from, .. } => {
+      fl!("profile-change-failed-duplicate", profile = from.as_str())
+    }
+    ProfileChange::Delete(name) => fl!("profile-change-failed-delete", profile = name.as_str()),
   }
 }
 
-pub const LAUNCH_LINE_COPIED: &str = "Launch option copied";
-pub const PASTE_IN_STEAM: &str = "Paste it into the game's launch options in Steam.";
+pub fn launch_line_copied() -> String {
+  fl!("launch-line-copied")
+}
+pub fn paste_in_steam() -> String {
+  fl!("paste-in-steam")
+}
 
 /// A notice as shown to the user: a headline, then any lines of detail.
 pub struct Told {
@@ -1097,7 +1361,7 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
     },
     Notice::ProfileChangeFailed { change, reason } => Told {
       title: profile_change_failed(change),
-      detail: vec![reason.clone(), CHECK_DATA_FOLDER.to_string()],
+      detail: vec![reason.clone(), fl!("check-data-folder")],
     },
     Notice::IndexStale(reason) => {
       let stale = stale(reason);
@@ -1124,11 +1388,11 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
       }
     }
     Notice::LaunchLineCopied => Told {
-      title: LAUNCH_LINE_COPIED.to_string(),
-      detail: vec![PASTE_IN_STEAM.to_string()],
+      title: launch_line_copied().to_string(),
+      detail: vec![paste_in_steam().to_string()],
     },
     Notice::SteamOptionSet(game) => Told {
-      title: STEAM_SET_UP.to_string(),
+      title: steam_set_up_label().to_string(),
       detail: vec![steam_set_up(&game_name(game))],
     },
     Notice::ProfileExported { profile, exported } => profile_exported(profile, exported),
@@ -1153,16 +1417,12 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
       }
     }
     Notice::ImportNeedsGame(file) => Told {
-      title: format!("Open a game to import {}", file_name(file)),
-      detail: vec![
-        "A shared profile goes into the game that's open. Open the game it's for, then open the file again.".to_string(),
-      ],
+      title: fl!("import-needs-game", file = file_name(file)),
+      detail: vec![fl!("import-needs-game-detail")],
     },
     Notice::ImportBusy(file) => Told {
-      title: format!("{} wasn't imported", file_name(file)),
-      detail: vec![
-        "Another import is under way. Finish or close it, then open the file again.".to_string(),
-      ],
+      title: fl!("import-busy", file = file_name(file)),
+      detail: vec![fl!("import-busy-detail")],
     },
     Notice::LoaderFilesRemoved {
       game,
@@ -1171,74 +1431,65 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
     } => loader_files_removed(&game_name(game), changed, failed),
     Notice::PinnedSkipped(count) => Told {
       title: pinned_skipped(*count),
-      detail: vec![UNPIN_TO_UPDATE.to_string()],
+      detail: vec![unpin_to_update().to_string()],
     },
     Notice::UnpinFailed { package, reason } => Told {
       title: unpin_failed(package),
-      detail: vec![reason.clone(), CHECK_DATA_FOLDER.to_string()],
+      detail: vec![reason.clone(), fl!("check-data-folder")],
     },
     Notice::PinsUnread(reason) => Told {
-      title: PINS_UNREAD.to_string(),
-      detail: vec![reason.clone(), PINS_UNREAD_NEXT.to_string()],
+      title: pins_unread().to_string(),
+      detail: vec![reason.clone(), pins_unread_next().to_string()],
     },
     Notice::ImportIncomplete { profile, missing } => import_incomplete(profile, missing),
     Notice::R2modmanUnread { profile, failure } => r2modman_unread(profile, failure),
     Notice::RestartRefused => Told {
-      title: RESTART_REFUSED.to_string(),
+      title: restart_refused().to_string(),
       detail: Vec::new(),
     },
     Notice::RivetReplaceFailed(reason) => Told {
-      title: "Rivet could not update itself".to_string(),
-      detail: vec![reason.clone(), "This version keeps running.".to_string()],
+      title: fl!("rivet-replace-failed"),
+      detail: vec![reason.clone(), fl!("rivet-replace-failed-detail")],
     },
     Notice::RivetUpdated(version) => Told {
-      title: format!("Rivet updated to {version}"),
+      title: fl!("rivet-updated", version = version.as_str()),
       detail: Vec::new(),
     },
     Notice::RivetUpdateFailed { to } => Told {
-      title: format!("The update to Rivet {to} did not start"),
-      detail: vec!["The version before it is running instead.".to_string()],
+      title: fl!("rivet-update-failed", version = to.as_str()),
+      detail: vec![fl!("rivet-update-failed-detail")],
     },
     Notice::InstallLinkUnread(link) => Told {
-      title: "This install link can't be read".to_string(),
-      detail: vec![
-        link.clone(),
-        "Nothing was installed. Press Install with Mod Manager on the mod's Thunderstore page again."
-          .to_string(),
-      ],
+      title: fl!("link-unread"),
+      detail: vec![link.clone(), fl!("link-unread-detail")],
     },
     Notice::InstallLinkUnknown(package) => Told {
-      title: format!("Thunderstore has no mod called {package}"),
-      detail: vec!["It may have been removed. Nothing was installed.".to_string()],
+      title: fl!("link-unknown", package = package.as_str()),
+      detail: vec![fl!("link-unknown-detail")],
     },
     Notice::InstallLinkUnreachable(reason) => Told {
-      title: "Thunderstore could not be reached".to_string(),
-      detail: vec![
-        reason.clone(),
-        "Rivet asks Thunderstore which game the mod is for. Check your connection, then open the link again."
-          .to_string(),
-      ],
+      title: fl!("thunderstore-unreachable"),
+      detail: vec![reason.clone(), fl!("link-unreachable-detail")],
     },
     Notice::InstallLinkNeedsGame {
       package,
       communities,
     } => install_link_needs_game(package, communities, game_name),
     Notice::InstallLinkVersionMissing { package, version } => Told {
-      title: format!("{package} {version} wasn't installed"),
-      detail: vec![
-        "The mod list doesn't have this version yet. Press Refresh, then open the link again."
-          .to_string(),
-      ],
+      title: fl!(
+        "link-version-missing",
+        package = package.as_str(),
+        version = version.as_str()
+      ),
+      detail: vec![fl!("link-version-missing-detail")],
     },
     Notice::InstallLinkIncomplete { package, missing } => Told {
-      title: format!("{package} wasn't installed"),
+      title: fl!("link-not-installed", package = package.as_str()),
       detail: vec![missing_dependencies(missing).detail],
     },
     Notice::InstallLinkDropped { package, profile } => Told {
-      title: format!("{package} wasn't installed"),
-      detail: vec![format!(
-        "The {profile} profile closed before it finished loading. Open the link again."
-      )],
+      title: fl!("link-not-installed", package = package.as_str()),
+      detail: vec![fl!("link-dropped-detail", profile = profile.as_str())],
     },
   }
 }
@@ -1274,18 +1525,21 @@ pub fn install_link_needs_game(
   game_name: impl Fn(&str) -> String,
 ) -> Told {
   let title = match communities {
-    [] => format!("{package} is for a game Rivet hasn't set up"),
-    games if games.len() <= 3 => {
+    games if !games.is_empty() && games.len() <= 3 => {
       let names: Vec<String> = games.iter().map(|game| game_name(game)).collect();
 
-      format!("{package} is for {}", names.join(" or "))
+      fl!(
+        "link-needs-games",
+        package = package,
+        games = names.join(&fl!("list-or"))
+      )
     }
-    _ => format!("{package} is for a game Rivet hasn't set up"),
+    _ => fl!("link-needs-unknown-game", package = package),
   };
 
   Told {
     title,
-    detail: vec!["Set the game up in Rivet, then open the link again.".to_string()],
+    detail: vec![fl!("link-needs-game-detail")],
   }
 }
 
@@ -1335,8 +1589,8 @@ pub fn loader_files_removed(game: &str, changed: &[PathBuf], failed: &[(PathBuf,
       .into_owned()
   };
   let title = match failed {
-    [] => format!("Removed the loader files from {game}'s folder"),
-    _ => format!("Some loader files could not be removed from {game}"),
+    [] => fl!("loader-files-removed", game = game),
+    _ => fl!("loader-files-not-removed", game = game),
   };
   let mut detail: Vec<String> = failed
     .iter()
@@ -1345,25 +1599,24 @@ pub fn loader_files_removed(game: &str, changed: &[PathBuf], failed: &[(PathBuf,
 
   if !changed.is_empty() {
     let names: Vec<String> = changed.iter().map(name).collect();
-    let (they, them) = match changed {
-      [_] => ("it", "it"),
-      _ => ("they", "them"),
-    };
 
-    detail.push(format!(
-      "Left {}, since {they} changed after Rivet copied {them}.",
-      names.join(", ")
+    detail.push(fl!(
+      "loader-files-left",
+      names = names.join(", "),
+      count = changed.len()
     ));
   }
 
   if !failed.is_empty() {
-    detail.push(TRY_AGAIN_AFTER_CLOSING.to_string());
+    detail.push(try_again_after_closing());
   }
 
   Told { title, detail }
 }
 
-pub const TRY_AGAIN_AFTER_CLOSING: &str = "Close the game if it is running, then try again.";
+pub fn try_again_after_closing() -> String {
+  fl!("try-again-after-closing")
+}
 
 /// A profile imported without the mods Thunderstore does not have.
 ///
@@ -1377,7 +1630,7 @@ pub const TRY_AGAIN_AFTER_CLOSING: &str = "Close the game if it is running, then
 /// ```
 pub fn import_incomplete(profile: &str, missing: &[String]) -> Told {
   Told {
-    title: format!("{profile} is imported without some mods"),
+    title: fl!("import-incomplete", profile = profile),
     detail: vec![import_missing(missing).detail],
   }
 }
@@ -1398,44 +1651,65 @@ pub fn import_incomplete(profile: &str, missing: &[String]) -> Told {
 /// ```
 pub fn r2modman_unread(profile: &str, failure: &ReadFailure) -> Told {
   Told {
-    title: format!("The r2modman profile {profile} could not be read"),
-    detail: vec![
-      read_failure(failure).detail,
-      "Check that you can open its folder, then import it again from Import a profile.".to_string(),
-    ],
+    title: fl!("r2modman-unread", profile = profile),
+    detail: vec![read_failure(failure).detail, fl!("r2modman-unread-detail")],
   }
 }
 
-pub const IMPORT_R2MODMAN: &str = "Import from r2modman…";
-pub const R2MODMAN_PROMPT: &str = "Import your r2modman profiles?";
-pub const R2MODMAN_LATER: &str = "You can import them later from Import a profile.";
-pub const R2MODMAN_WAITING: &str = "Import can start once the mod list has loaded.";
-pub const NOT_NOW: &str = "Not now";
+pub fn import_r2modman() -> String {
+  fl!("import-r2modman")
+}
+pub fn r2modman_prompt() -> String {
+  fl!("r2modman-prompt")
+}
+pub fn r2modman_later() -> String {
+  fl!("r2modman-later")
+}
+pub fn r2modman_waiting() -> String {
+  fl!("r2modman-waiting")
+}
+pub fn not_now() -> String {
+  fl!("not-now")
+}
 
 /// What the offer to import r2modman's profiles does, such as `r2modman has
 /// profiles for Valheim. The ones you choose are copied in as new profiles,
 /// and r2modman's own files are left as they are.`.
 pub fn r2modman_lead(game: &str) -> String {
-  format!(
-    "r2modman has profiles for {game}. The ones you choose are copied in as new profiles, \
-     and r2modman's own files are left as they are."
-  )
+  fl!("r2modman-lead", game = game)
 }
 
-pub const SHARE_CODE: &str = "Share as code";
-pub const SHARE_FILE: &str = "Share as file…";
-pub const IMPORT_CODE: &str = "Import from code…";
-pub const IMPORT_FILE: &str = "Import from file…";
-pub const IMPORT: &str = "Import";
-pub const READ_CODE: &str = "Continue";
-pub const IMPORT_CODE_PROMPT: &str = "Import a profile from its code";
-pub const IMPORT_CODE_LEAD: &str =
-  "Paste the code someone shared from Rivet or r2modman. The profile is imported as a new one.";
-pub const READING_SHARED: &str = "Reading the shared profile";
+pub fn share_code() -> String {
+  fl!("share-code")
+}
+pub fn share_file() -> String {
+  fl!("share-file")
+}
+pub fn import_code() -> String {
+  fl!("import-code")
+}
+pub fn import_file() -> String {
+  fl!("import-file")
+}
+pub fn import() -> String {
+  fl!("import")
+}
+pub fn read_code() -> String {
+  fl!("read-code")
+}
+pub fn import_code_prompt() -> String {
+  fl!("import-code-prompt")
+}
+pub fn import_code_lead() -> String {
+  fl!("import-code-lead")
+}
+pub fn reading_shared() -> String {
+  fl!("reading-shared")
+}
 
 /// A profile being shared, such as `Sharing the Default profile`.
 pub fn exporting(profile: &str) -> String {
-  format!("Sharing the {profile} profile")
+  fl!("exporting", profile = profile)
 }
 
 /// A profile shared: the code that was copied, or the file written.
@@ -1460,13 +1734,11 @@ pub fn exporting(profile: &str) -> String {
 pub fn profile_exported(profile: &str, exported: &Exported) -> Told {
   match exported {
     Exported::Code(code) => Told {
-      title: format!("Profile code copied: {code}"),
-      detail: vec![format!(
-        "Anyone can import the {profile} profile with it in Rivet or r2modman."
-      )],
+      title: fl!("exported-code", code = code.as_str()),
+      detail: vec![fl!("exported-code-detail", profile = profile)],
     },
     Exported::File(path) => Told {
-      title: format!("Shared the {profile} profile as a file"),
+      title: fl!("exported-file", profile = profile),
       detail: vec![path.display().to_string()],
     },
   }
@@ -1475,16 +1747,14 @@ pub fn profile_exported(profile: &str, exported: &Exported) -> Told {
 /// A profile that could not be shared.
 pub fn export_failed(profile: &str, to: &Destination, reason: &str) -> Failure {
   let next = match to {
-    Destination::Code => {
-      "Check your connection, then try again. Thunderstore takes only a few codes a minute."
-    }
-    Destination::File(_) => "Choose a folder you can save to, then try again.",
+    Destination::Code => fl!("export-failed-code-next"),
+    Destination::File(_) => fl!("export-failed-file-next"),
   };
 
   Failure {
-    headline: format!("The {profile} profile could not be shared"),
+    headline: fl!("export-failed", profile = profile),
     detail: reason.to_string(),
-    next: next.to_string(),
+    next,
   }
 }
 
@@ -1492,26 +1762,24 @@ pub fn export_failed(profile: &str, to: &Destination, reason: &str) -> Failure {
 pub fn read_failure(failure: &ReadFailure) -> Failure {
   match failure {
     ReadFailure::UnknownCode => Failure {
-      headline: "No profile has this code".to_string(),
-      detail: "Thunderstore does not know it. It may be mistyped, or it may have expired."
-        .to_string(),
-      next: "Check the code with whoever shared it, or ask them for a new one.".to_string(),
+      headline: fl!("unknown-code-headline"),
+      detail: fl!("unknown-code-detail"),
+      next: fl!("unknown-code-next"),
     },
     ReadFailure::Damaged(reason) => Failure {
-      headline: "This is not a shared profile".to_string(),
+      headline: fl!("damaged-headline"),
       detail: reason.clone(),
-      next: "Choose a .r2z file shared from Rivet or r2modman, or ask for the profile again."
-        .to_string(),
+      next: fl!("damaged-next"),
     },
     ReadFailure::Unreachable(reason) => Failure {
-      headline: "Thunderstore could not be reached".to_string(),
+      headline: fl!("thunderstore-unreachable"),
       detail: reason.clone(),
-      next: "Check your connection, then try again.".to_string(),
+      next: fl!("check-connection-retry"),
     },
     ReadFailure::Unreadable(reason) => Failure {
-      headline: "The file could not be read".to_string(),
+      headline: fl!("file-unreadable-headline"),
       detail: reason.clone(),
-      next: "Check that the file exists and that you can open it, then try again.".to_string(),
+      next: fl!("file-unreadable-next"),
     },
   }
 }
@@ -1519,52 +1787,66 @@ pub fn read_failure(failure: &ReadFailure) -> Failure {
 /// The question asked before importing a shared profile, such as `Import
 /// Modded as a new profile`.
 pub fn import_prompt(shared: &str) -> String {
-  format!("Import {shared} as a new profile")
+  fl!("import-prompt", shared = shared)
 }
 
 /// What an import brings, such as `It installs 12 mods at the versions it
 /// lists, with their config files.`.
 pub fn import_lead(count: usize) -> String {
-  format!(
-    "It installs {} at the versions it lists, with their config files.",
-    mod_count(count)
-  )
+  fl!("import-lead", mods = mod_count(count))
 }
 
 /// Packages a shared profile lists that Thunderstore does not have.
 pub fn import_missing(missing: &[String]) -> Failure {
   Failure {
-    headline: "Some mods are left out".to_string(),
-    detail: format!("Thunderstore does not have {}.", missing.join(", ")),
-    next: "The rest can still be imported. Press Refresh first in case they were added since."
-      .to_string(),
+    headline: fl!("import-missing-headline"),
+    detail: fl!("thunderstore-lacks", missing = missing.join(", ")),
+    next: fl!("import-missing-next"),
   }
 }
 
-pub const STEAM_SET_UP: &str = "Steam is set up";
+pub fn steam_set_up_label() -> String {
+  fl!("steam-set-up-label")
+}
 
 /// What a Steam launch option found set means, such as `Steam now starts
 /// Valheim through Rivet, so modded launches load your mods.`.
 pub fn steam_set_up(game: &str) -> String {
-  format!("Steam now starts {game} through Rivet, so modded launches load your mods.")
+  fl!("steam-set-up", game = game)
 }
 
-pub const NO_MOD_SHOWN: &str = "No mod to show.";
-pub const README_MISSING: &str = "This mod has no readme.";
+pub fn no_mod_shown() -> String {
+  fl!("no-mod-shown")
+}
+pub fn readme_missing() -> String {
+  fl!("readme-missing")
+}
 /// Reopens the detail pane.
-pub const DETAILS: &str = "Details";
-pub const HIDE_DETAILS: &str = "Hide details";
-pub const DOWNLOADS: &str = "Downloads";
-pub const UPDATED: &str = "Updated";
-pub const CATEGORIES: &str = "Categories";
-pub const NO_CATEGORIES: &str = "None";
+pub fn details() -> String {
+  fl!("details")
+}
+pub fn hide_details() -> String {
+  fl!("hide-details")
+}
+pub fn downloads_label() -> String {
+  fl!("downloads-label")
+}
+pub fn updated() -> String {
+  fl!("updated")
+}
+pub fn categories_label() -> String {
+  fl!("categories-label")
+}
+pub fn no_categories() -> String {
+  fl!("no-categories")
+}
 
 /// The detail pane's button updating a mod, such as `Update to 2.0.0`.
 pub fn update_to(version: &str) -> String {
-  format!("Update to {version}")
+  fl!("update-to", version = version)
 }
 
-/// A mod's categories on one line, or [`NO_CATEGORIES`].
+/// A mod's categories on one line, or [`no_categories()`].
 ///
 /// ```
 /// use rivet_app::text::categories;
@@ -1574,7 +1856,7 @@ pub fn update_to(version: &str) -> String {
 /// ```
 pub fn categories(categories: &[String]) -> String {
   match categories {
-    [] => NO_CATEGORIES.to_string(),
+    [] => no_categories(),
     categories => categories.join(", "),
   }
 }
@@ -1607,7 +1889,7 @@ pub fn ago(then: i64, now: i64) -> String {
 
   let elapsed = now - then;
   let (count, unit) = match elapsed {
-    ..MINUTE => return "just now".to_string(),
+    ..MINUTE => return fl!("just-now"),
     MINUTE..HOUR => (elapsed / MINUTE, "minute"),
     HOUR..DAY => (elapsed / HOUR, "hour"),
     DAY..WEEK => (elapsed / DAY, "day"),
@@ -1616,39 +1898,57 @@ pub fn ago(then: i64, now: i64) -> String {
     YEAR.. => (elapsed / YEAR, "year"),
   };
 
-  match count {
-    1 => format!("1 {unit} ago"),
-    count => format!("{count} {unit}s ago"),
-  }
+  fl!("ago", unit = unit, count = count)
 }
 
 /// The readme of `full_name` is on its way, such as `Loading the readme
 /// of Owner-ModA`.
 pub fn readme_loading(full_name: &str) -> String {
-  format!("Loading the readme of {full_name}")
+  fl!("readme-loading", package = full_name)
 }
 
 /// The readme could not be fetched, with the reason.
 pub fn readme_failed(reason: &str) -> String {
-  format!("The readme could not be loaded: {reason}. Select the mod again to retry.")
+  fl!("readme-failed", reason = reason)
 }
 
-pub const RIVET: &str = "Rivet";
-pub const UPDATE_AUTOMATICALLY: &str = "Update Rivet automatically";
-pub const UPDATE_AUTOMATICALLY_HINT: &str =
-  "Checks GitHub for a newer Rivet each time it starts, and offers to download it.";
-pub const INSTALL_LINKS: &str = "Open Thunderstore install links in Rivet";
-pub const INSTALL_LINKS_HINT: &str = "Thunderstore's Install with Mod Manager button opens the mod in Rivet. Turned on, Rivet takes the links back from r2modman each time it starts.";
-pub const UPDATES: &str = "Updates";
-pub const CHECK_FOR_UPDATES: &str = "Check for updates";
-pub const RESTART_TO_UPDATE: &str = "Restart to update";
-pub const OPEN_RELEASE: &str = "Open release";
-pub const RESTART_REFUSED: &str = "Rivet can't restart while operations are running or waiting. Restart to update once they finish.";
-pub const UNWRITABLE: &str = "Rivet can't replace itself where it is installed, so it was not downloaded. Get it from its release page.";
+pub fn rivet() -> String {
+  fl!("rivet")
+}
+pub fn update_automatically() -> String {
+  fl!("update-automatically")
+}
+pub fn update_automatically_hint() -> String {
+  fl!("update-automatically-hint")
+}
+pub fn install_links() -> String {
+  fl!("install-links")
+}
+pub fn install_links_hint() -> String {
+  fl!("install-links-hint")
+}
+pub fn updates() -> String {
+  fl!("updates")
+}
+pub fn check_for_updates() -> String {
+  fl!("check-for-updates")
+}
+pub fn restart_to_update() -> String {
+  fl!("restart-to-update")
+}
+pub fn open_release() -> String {
+  fl!("open-release")
+}
+pub fn restart_refused() -> String {
+  fl!("restart-refused")
+}
+pub fn unwritable() -> String {
+  fl!("unwritable")
+}
 
 /// The version of Rivet running, such as `Version 0.2.0`.
 pub fn rivet_version(version: &str) -> String {
-  format!("Version {version}")
+  fl!("rivet-version", version = version)
 }
 
 /// Where keeping Rivet current has got, shown beside Check for updates, or
@@ -1674,22 +1974,29 @@ pub fn rivet_version(version: &str) -> String {
 pub fn update_stage(stage: &UpdateStage) -> Option<String> {
   let said = match stage {
     UpdateStage::Idle => return None,
-    UpdateStage::Checking { .. } => "Checking GitHub for a newer Rivet.".to_string(),
-    UpdateStage::UpToDate => "Rivet is up to date.".to_string(),
+    UpdateStage::Checking { .. } => fl!("update-checking"),
+    UpdateStage::UpToDate => fl!("update-up-to-date"),
     UpdateStage::CheckFailed(CheckFailure::Unreachable(reason)) => {
-      format!("Couldn't check for updates: {reason}.")
+      fl!("update-check-failed", reason = reason.as_str())
     }
     UpdateStage::CheckFailed(CheckFailure::NoBuild(version)) => {
-      format!("Rivet {version} is out, but not for this computer.")
+      fl!("update-no-build", version = version.as_str())
     }
-    UpdateStage::Offered(found) => format!("Rivet {} is out.", found.version),
-    UpdateStage::Downloading { download, .. } => {
-      format!("Rivet {} found. Downloading it.", download.found.version)
-    }
-    UpdateStage::Ready { version, .. } => format!("Rivet {version} is ready."),
-    UpdateStage::Unwritable { version, .. } => format!("Rivet {version} is out. {UNWRITABLE}"),
+    UpdateStage::Offered(found) => fl!("update-offered", version = found.version.as_str()),
+    UpdateStage::Downloading { download, .. } => fl!(
+      "update-downloading",
+      version = download.found.version.as_str()
+    ),
+    UpdateStage::Ready { version, .. } => fl!("update-ready", version = version.as_str()),
+    UpdateStage::Unwritable { version, .. } => fl!(
+      "update-unwritable",
+      version = version.as_str(),
+      why = unwritable()
+    ),
     UpdateStage::DownloadFailed { version, failure } => download_failed(version, failure),
-    UpdateStage::Restarting { version, .. } => format!("Restarting into Rivet {version}."),
+    UpdateStage::Restarting { version, .. } => {
+      fl!("update-restarting", version = version.as_str())
+    }
   };
 
   Some(said)
@@ -1698,7 +2005,7 @@ pub fn update_stage(stage: &UpdateStage) -> Option<String> {
 /// The title of the modal offering a newer Rivet, such as `Update to Rivet
 /// 0.3.0?`.
 pub fn rivet_offered(version: &str) -> String {
-  format!("Update to Rivet {version}?")
+  fl!("rivet-offered", version = version)
 }
 
 /// What going ahead with a newer Rivet does, given the version `running`.
@@ -1712,13 +2019,13 @@ pub fn rivet_offered(version: &str) -> String {
 /// );
 /// ```
 pub fn rivet_offer_detail(running: &str) -> String {
-  format!("You have Rivet {running}. Rivet downloads the update here, then asks you to restart.")
+  fl!("rivet-offer-detail", version = running)
 }
 
 /// The title of the update modal while a newer Rivet downloads, such as
 /// `Downloading Rivet 0.3.0`.
 pub fn rivet_downloading_title(version: &str) -> String {
-  format!("Downloading Rivet {version}")
+  fl!("rivet-downloading-title", version = version)
 }
 
 /// How far a newer Rivet's download has got, as a share when its size is
@@ -1740,29 +2047,47 @@ pub fn rivet_downloaded_so_far(received: u64, total: Option<u64>) -> String {
 /// The title of the update modal once a newer Rivet is downloaded, such as
 /// `Rivet 0.3.0 is ready`.
 pub fn rivet_ready(version: &str) -> String {
-  format!("Rivet {version} is ready")
+  fl!("rivet-ready", version = version)
 }
 
 /// The title of the update modal while Rivet restarts into a newer one.
 pub fn rivet_restarting(version: &str) -> String {
-  format!("Restarting into Rivet {version}")
+  fl!("rivet-restarting", version = version)
 }
 
 /// The title of the update modal when a newer Rivet is out but cannot be
 /// had here, such as `Rivet 0.3.0 is out`.
 pub fn rivet_out(version: &str) -> String {
-  format!("Rivet {version} is out")
+  fl!("rivet-out", version = version)
 }
 
-pub const RIVET_READY_DETAIL: &str = "Restart Rivet to finish updating. Later keeps the update ready under Restart to update in settings.";
-pub const RESTART_WAITING: &str = "Rivet can restart once your installs and launches finish.";
-pub const CANCELLING_DOWNLOAD: &str = "Cancelling the download.";
-pub const RESTARTING_DETAIL: &str = "Saving your settings, then Rivet restarts.";
-pub const RESTART_NOW: &str = "Restart now";
-pub const LATER: &str = "Later";
-pub const CLOSE: &str = "Close";
-pub const OPEN_RELEASE_PAGE: &str = "Open release page";
-pub const DOWNLOAD_FAILED_TITLE: &str = "The update could not be downloaded";
+pub fn rivet_ready_detail() -> String {
+  fl!("rivet-ready-detail")
+}
+pub fn restart_waiting() -> String {
+  fl!("restart-waiting")
+}
+pub fn cancelling_download() -> String {
+  fl!("cancelling-download")
+}
+pub fn restarting_detail() -> String {
+  fl!("restarting-detail")
+}
+pub fn restart_now() -> String {
+  fl!("restart-now")
+}
+pub fn later() -> String {
+  fl!("later")
+}
+pub fn close() -> String {
+  fl!("close")
+}
+pub fn open_release_page() -> String {
+  fl!("open-release-page")
+}
+pub fn download_failed_title() -> String {
+  fl!("download-failed-title")
+}
 
 /// A newer Rivet's failed download in one line.
 ///
@@ -1777,11 +2102,104 @@ pub const DOWNLOAD_FAILED_TITLE: &str = "The update could not be downloaded";
 /// ```
 pub fn download_failed(version: &str, failure: &DownloadFailure) -> String {
   let why = match failure {
-    DownloadFailure::Unwritable => UNWRITABLE.to_string(),
-    DownloadFailure::Cancelled => "it was cancelled.".to_string(),
-    DownloadFailure::Mismatch => "it did not match its checksum, so it was deleted.".to_string(),
+    DownloadFailure::Unwritable => unwritable(),
+    DownloadFailure::Cancelled => fl!("download-cancelled"),
+    DownloadFailure::Mismatch => fl!("download-mismatch"),
     DownloadFailure::Failed(reason) => format!("{reason}."),
   };
 
-  format!("Rivet {version} could not be downloaded: {why}")
+  fl!("download-failed", version = version, why = why)
+}
+
+pub fn credits() -> String {
+  fl!("credits")
+}
+
+pub fn credits_hint() -> String {
+  fl!("credits-hint")
+}
+
+pub fn view_credits() -> String {
+  fl!("view-credits")
+}
+
+/// Who made Rivet.
+///
+/// ```
+/// use rivet_app::text::made_by;
+///
+/// assert_eq!(made_by("endoze"), "Made by endoze");
+/// ```
+pub fn made_by(author: &str) -> String {
+  fl!("made-by", author = author)
+}
+
+pub fn rivet_license() -> String {
+  fl!("rivet-license")
+}
+
+pub fn github_profile() -> String {
+  fl!("github-profile")
+}
+
+pub fn source_code() -> String {
+  fl!("source-code")
+}
+
+pub fn report_problem() -> String {
+  fl!("report-problem")
+}
+
+pub fn fonts_and_icons() -> String {
+  fl!("fonts-and-icons")
+}
+
+pub fn libraries() -> String {
+  fl!("libraries")
+}
+
+/// How many open-source libraries Rivet is built with.
+///
+/// ```
+/// use rivet_app::text::libraries_summary;
+///
+/// assert_eq!(
+///   libraries_summary(817),
+///   "Rivet is built with 817 open-source libraries."
+/// );
+/// ```
+pub fn libraries_summary(count: usize) -> String {
+  fl!("libraries-summary", count = count)
+}
+
+pub fn view_licenses() -> String {
+  fl!("view-licenses")
+}
+
+pub fn licenses_title() -> String {
+  fl!("licenses-title")
+}
+
+pub fn license_search_placeholder() -> String {
+  fl!("license-search-placeholder")
+}
+
+pub fn no_license_matches() -> String {
+  fl!("no-license-matches")
+}
+
+pub fn license_button() -> String {
+  fl!("license-button")
+}
+
+pub fn repository() -> String {
+  fl!("repository")
+}
+
+pub fn show_license() -> String {
+  fl!("show-license")
+}
+
+pub fn hide_license() -> String {
+  fl!("hide-license")
 }
