@@ -27,12 +27,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
-      # The toolchain comes from the flake, so its lock is part of the key.
-      # Every job saves its cache only from master, which keeps pull requests
-      # from filling the 10 GB quota; they restore master's build instead.
+      # The flake and rust-toolchain.toml set the toolchain, linker and build
+      # flags, so they are part of the key. Every job saves its cache only
+      # from master, which keeps pull requests from filling the 10 GB quota;
+      # they restore master's build instead.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          key: ${{ hashFiles('flake.lock') }}
+          key: ${{ hashFiles('flake.lock', 'flake.nix', 'rust-toolchain.toml') }}
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Check formatting
         run: nix develop -c cargo fmt --all --check

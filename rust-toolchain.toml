@@ -1,5 +1,6 @@
-# Read by rustup, so CI and dist's release builds use the same Rust. The Nix
-# dev shell brings its own toolchain.
+# The one place Rivet's Rust version is set. rustup reads it for CI's
+# Windows and coverage jobs and dist's release builds, and flake.nix builds
+# the Nix shells' toolchain from it; channelHash there changes with it.
 [toolchain]
 channel = "1.100.0"
 components = ["clippy", "rustfmt"]
