@@ -1,5 +1,5 @@
-//! Rivet keeping itself current, as the settings screen and the status bar
-//! show it.
+//! Rivet keeping itself current, as the settings screen shows it. The
+//! update modal shows the rest.
 
 use crate::palette::Palette;
 use crate::theme::Typography as _;
@@ -109,53 +109,5 @@ impl Shell {
       vec![check, automatic, links],
       palette,
     )
-  }
-
-  /// A newer Rivet in the status bar: its download, with its progress and a
-  /// cancel, or once downloaded the restart into it. `None` otherwise.
-  pub(crate) fn render_rivet_update_status(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-    let palette = Palette::new(cx);
-    let (said, action) = match &self.state.self_update.stage {
-      Stage::Downloading {
-        download,
-        received,
-        total,
-        cancelling,
-      } => (
-        text::rivet_downloading(&download.found.version, *received, *total),
-        Button::new("cancel-rivet-download")
-          .label(text::CANCEL)
-          .xsmall()
-          .disabled(*cancelling)
-          .on_click(cx.listener(|this, _, _, cx| {
-            this.dispatch(Msg::RivetDownloadCancelPressed, cx);
-          })),
-      ),
-      Stage::Ready { version, .. } => (
-        text::rivet_ready(version),
-        Button::new("restart-to-update")
-          .label(text::RESTART_TO_UPDATE)
-          .xsmall()
-          .primary()
-          .disabled(!self.state.can_restart_to_update())
-          .on_click(cx.listener(|this, _, _, cx| {
-            this.dispatch(Msg::RestartToUpdatePressed, cx);
-          })),
-      ),
-      _ => return None,
-    };
-
-    let shown = h_flex()
-      .id("rivet-update")
-      .flex_none()
-      .gap_2()
-      .items_center()
-      .text_small()
-      .tabular()
-      .child(div().text_color(palette.muted_text).child(said))
-      .child(action)
-      .test_support();
-
-    Some(shown.into_any_element())
   }
 }

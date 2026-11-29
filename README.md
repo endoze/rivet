@@ -5,7 +5,7 @@
 
 Rivet is a free mod manager for games with mods on [Thunderstore](https://thunderstore.io), such as Valheim, Lethal Company and Risk of Rain 2. It finds mods, installs them with everything they need, keeps them up to date, and starts your game with them loaded.
 
-![Rivet open on Valheim's Default profile: seven installed mods with their on and off switches, an Update all button above the list, and the details panel for one mod on the right](docs/screenshots/in-this-profile.png)
+![Rivet open on Valheim's With friends profile: seven installed mods with their on and off switches, one of them off, an Update all button above the list, and the details panel for PlantEasily on the right](docs/screenshots/in-this-profile.png)
 
 If you've used r2modman, Rivet works the same way and can bring your r2modman profiles across.
 
@@ -24,11 +24,11 @@ On Windows, if "Windows protected your PC" appears, choose **More info**, then *
 
 1. **Choose your game.** Search the list and pick it. If it's a Steam game, Rivet finds where it's installed. If not, Rivet asks you to choose the game's folder.
 
-   ![The game picker: Valheim under Your games, marked Ready, and every other Thunderstore game listed below it](docs/screenshots/game-picker.png)
+   ![The game picker: Valheim under Favorites, starred and marked Ready, and every other Thunderstore game listed below it](docs/screenshots/game-picker.png)
 
 2. **Find mods.** Open the **Find mods** tab to browse everything on Thunderstore for that game. Search by name, sort the list, or filter by category. Click a mod to read about it in the details panel.
 
-   ![The Find mods tab sorted by downloads, with an Install button on each mod not yet installed and the details panel open for AdventureBackpacks](docs/screenshots/find-mods.png)
+   ![The Find mods tab sorted by downloads, with Installed beside the mods already in the profile, an Install button on the mod under the pointer, and the details panel open for AdventureBackpacks](docs/screenshots/find-mods.png)
 
 3. **Install.** Press **Install** on a mod. Rivet shows you any other mods that come with it, then installs them all.
 4. **Play.** Press **Launch modded** in the left sidebar. **Launch vanilla** starts the game with no mods and leaves your mods untouched.
@@ -80,7 +80,7 @@ Press **Settings** in the sidebar to:
 - turn on **Update Rivet automatically**, or press **Check for updates**, to look for a newer Rivet. Rivet asks before downloading it. Press **Restart to update** when it's ready.
 - turn on **Open Thunderstore install links in Rivet** so the **Install with Mod Manager** button on Thunderstore opens in Rivet rather than r2modman. r2modman takes the links back each time it starts, and Rivet takes them back each time it starts while this is on.
 
-![Valheim's settings: the game folder, launch arguments, how the game runs, loader files, the Steam folder, the look of Rivet, and the Rivet section with Update Rivet automatically and Check for updates](docs/screenshots/settings.png)
+![The lower half of Valheim's settings: how the game runs, loader files, the Steam folder, the look of Rivet, and the Rivet section with Check for updates, Update Rivet automatically, and Open Thunderstore install links in Rivet](docs/screenshots/settings.png)
 
 ## Where Rivet keeps its files
 

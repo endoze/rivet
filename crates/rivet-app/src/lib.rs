@@ -432,8 +432,7 @@ impl Shell {
   }
 
   /// `notice` as a toast: an icon and outline for its level, its headline,
-  /// its detail, and a button opening its link if it has one. Errors and
-  /// toasts with a link stay until closed, and the rest go on their own.
+  /// and its detail. Errors stay until closed, and the rest go on their own.
   /// Toasts rise in the bottom corner above the status bar, clear of the
   /// buttons along the top.
   fn toast(&self, notice: &Notice, cx: &mut Context<Self>) -> Notification {
@@ -447,8 +446,8 @@ impl Shell {
     };
     let told = text::notice(notice, |game| self.game_name(game).to_string());
     let detail = told.detail;
-    let link = notice.link().map(str::to_string);
-    let toast = Notification::new()
+
+    Notification::new()
       .placement(Anchor::BottomRight)
       .title(told.title)
       .icon(Icon::new(icon).text_color(accent))
@@ -463,19 +462,7 @@ impl Shell {
           .children(detail.iter().map(|line| div().child(line.clone())))
           .test_support()
           .into_any_element()
-      });
-
-    match link {
-      Some(url) => toast.action(move |_, _, _| {
-        let url = url.clone();
-
-        Button::new("notice-link")
-          .label(text::OPEN_RELEASE)
-          .small()
-          .on_click(move |_, _, cx| cx.open_url(&url))
-      }),
-      None => toast,
-    }
+      })
   }
 
   fn render_picker(&self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
@@ -870,7 +857,6 @@ impl Shell {
           .children(shown)
           .test_support(),
       )
-      .children(self.render_rivet_update_status(cx))
       .children(experimental)
       .into_any_element()
   }

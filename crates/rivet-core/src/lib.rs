@@ -460,7 +460,8 @@ pub enum Msg {
   RivetReleasesFetched(Result<Vec<Release>, String>),
   /// The user chose to download the newer Rivet a check offered.
   UpdateRivetConfirmed,
-  /// The user turned down the newer Rivet a check offered.
+  /// The user closed the update modal: turning down the offer, putting the
+  /// restart off, or closing why the newer Rivet could not be had.
   UpdateRivetDismissed,
   /// A newer Rivet's download got `received` bytes of `total`.
   RivetDownloadProgress {

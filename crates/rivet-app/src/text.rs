@@ -1183,14 +1183,6 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
     },
     Notice::ImportIncomplete { profile, missing } => import_incomplete(profile, missing),
     Notice::R2modmanUnread { profile, failure } => r2modman_unread(profile, failure),
-    Notice::RivetUnwritable { version, .. } => Told {
-      title: format!("Rivet {version} is out"),
-      detail: vec![UNWRITABLE.to_string()],
-    },
-    Notice::RivetDownloadFailed { version, failure } => Told {
-      title: download_failed(version, failure),
-      detail: Vec::new(),
-    },
     Notice::RestartRefused => Told {
       title: RESTART_REFUSED.to_string(),
       detail: Vec::new(),
@@ -1696,6 +1688,7 @@ pub fn update_stage(stage: &UpdateStage) -> Option<String> {
     }
     UpdateStage::Ready { version, .. } => format!("Rivet {version} is ready."),
     UpdateStage::Unwritable { version, .. } => format!("Rivet {version} is out. {UNWRITABLE}"),
+    UpdateStage::DownloadFailed { version, failure } => download_failed(version, failure),
     UpdateStage::Restarting { version, .. } => format!("Restarting into Rivet {version}."),
   };
 
@@ -1715,45 +1708,74 @@ pub fn rivet_offered(version: &str) -> String {
 ///
 /// assert_eq!(
 ///   rivet_offer_detail("0.2.0"),
-///   "You have Rivet 0.2.0. The update downloads in the background, then Rivet asks you to restart."
+///   "You have Rivet 0.2.0. Rivet downloads the update here, then asks you to restart."
 /// );
 /// ```
 pub fn rivet_offer_detail(running: &str) -> String {
-  format!(
-    "You have Rivet {running}. The update downloads in the background, then Rivet asks you to restart."
-  )
+  format!("You have Rivet {running}. Rivet downloads the update here, then asks you to restart.")
 }
 
-/// A newer Rivet's download in the status bar, with how far it has got,
-/// such as `Downloading Rivet 0.3.0, 45%`.
+/// The title of the update modal while a newer Rivet downloads, such as
+/// `Downloading Rivet 0.3.0`.
+pub fn rivet_downloading_title(version: &str) -> String {
+  format!("Downloading Rivet {version}")
+}
+
+/// How far a newer Rivet's download has got, as a share when its size is
+/// known and in megabytes when not.
 ///
 /// ```
-/// use rivet_app::text::rivet_downloading;
+/// use rivet_app::text::rivet_downloaded_so_far;
 ///
-/// assert_eq!(rivet_downloading("0.3.0", 450, Some(1000)), "Downloading Rivet 0.3.0, 45%");
-/// assert_eq!(rivet_downloading("0.3.0", 2_500_000, None), "Downloading Rivet 0.3.0, 2.5 MB");
+/// assert_eq!(rivet_downloaded_so_far(450, Some(1000)), "45%");
+/// assert_eq!(rivet_downloaded_so_far(2_500_000, None), "2.5 MB");
 /// ```
-pub fn rivet_downloading(version: &str, received: u64, total: Option<u64>) -> String {
+pub fn rivet_downloaded_so_far(received: u64, total: Option<u64>) -> String {
   match total.filter(|total| *total > 0) {
-    Some(total) => format!(
-      "Downloading Rivet {version}, {}%",
-      received.saturating_mul(100) / total
-    ),
-    None => format!(
-      "Downloading Rivet {version}, {:.1} MB",
-      received as f64 / 1_000_000.
-    ),
+    Some(total) => format!("{}%", received.saturating_mul(100) / total),
+    None => format!("{:.1} MB", received as f64 / 1_000_000.),
   }
 }
 
-/// A downloaded Rivet waiting in the status bar, such as `Rivet 0.3.0 is
-/// ready`.
+/// The title of the update modal once a newer Rivet is downloaded, such as
+/// `Rivet 0.3.0 is ready`.
 pub fn rivet_ready(version: &str) -> String {
   format!("Rivet {version} is ready")
 }
 
+/// The title of the update modal while Rivet restarts into a newer one.
+pub fn rivet_restarting(version: &str) -> String {
+  format!("Restarting into Rivet {version}")
+}
+
+/// The title of the update modal when a newer Rivet is out but cannot be
+/// had here, such as `Rivet 0.3.0 is out`.
+pub fn rivet_out(version: &str) -> String {
+  format!("Rivet {version} is out")
+}
+
+pub const RIVET_READY_DETAIL: &str = "Restart Rivet to finish updating. Later keeps the update ready under Restart to update in settings.";
+pub const RESTART_WAITING: &str = "Rivet can restart once your installs and launches finish.";
+pub const CANCELLING_DOWNLOAD: &str = "Cancelling the download.";
+pub const RESTARTING_DETAIL: &str = "Saving your settings, then Rivet restarts.";
+pub const RESTART_NOW: &str = "Restart now";
+pub const LATER: &str = "Later";
+pub const CLOSE: &str = "Close";
+pub const OPEN_RELEASE_PAGE: &str = "Open release page";
+pub const DOWNLOAD_FAILED_TITLE: &str = "The update could not be downloaded";
+
 /// A newer Rivet's failed download in one line.
-fn download_failed(version: &str, failure: &DownloadFailure) -> String {
+///
+/// ```
+/// use rivet_app::text::download_failed;
+/// use rivet_core::self_update::DownloadFailure;
+///
+/// assert_eq!(
+///   download_failed("0.3.0", &DownloadFailure::Mismatch),
+///   "Rivet 0.3.0 could not be downloaded: it did not match its checksum, so it was deleted."
+/// );
+/// ```
+pub fn download_failed(version: &str, failure: &DownloadFailure) -> String {
   let why = match failure {
     DownloadFailure::Unwritable => UNWRITABLE.to_string(),
     DownloadFailure::Cancelled => "it was cancelled.".to_string(),
