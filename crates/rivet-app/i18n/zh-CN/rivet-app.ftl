@@ -476,3 +476,25 @@ rivet-out = Rivet { $version } 已发布
 download-failed = 无法下载 Rivet { $version }：{ $why }
 download-cancelled = 下载已取消。
 download-mismatch = 校验和不匹配，因此已删除。
+
+## Credits
+
+credits = 致谢
+credits-hint = Rivet 的作者，以及构建 Rivet 所用的开源软件。
+view-credits = 查看
+made-by = 作者：{ $author }
+rivet-license = Rivet 是采用 MIT 许可证的自由软件。
+github-profile = GitHub 主页
+source-code = 源代码
+report-problem = 报告问题
+fonts-and-icons = 字体和图标
+libraries = 开源库
+libraries-summary = Rivet 使用 { $count } 个开源库构建。
+view-licenses = 查看许可证
+licenses-title = 开源许可证
+license-search-placeholder = 搜索库
+no-license-matches = 没有与搜索匹配的库。
+license-button = 许可证
+repository = 代码仓库
+show-license = 显示许可证
+hide-license = 隐藏许可证

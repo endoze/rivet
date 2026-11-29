@@ -2110,3 +2110,96 @@ pub fn download_failed(version: &str, failure: &DownloadFailure) -> String {
 
   fl!("download-failed", version = version, why = why)
 }
+
+pub fn credits() -> String {
+  fl!("credits")
+}
+
+pub fn credits_hint() -> String {
+  fl!("credits-hint")
+}
+
+pub fn view_credits() -> String {
+  fl!("view-credits")
+}
+
+/// Who made Rivet.
+///
+/// ```
+/// use rivet_app::text::made_by;
+///
+/// assert_eq!(made_by("endoze"), "Made by endoze");
+/// ```
+pub fn made_by(author: &str) -> String {
+  fl!("made-by", author = author)
+}
+
+pub fn rivet_license() -> String {
+  fl!("rivet-license")
+}
+
+pub fn github_profile() -> String {
+  fl!("github-profile")
+}
+
+pub fn source_code() -> String {
+  fl!("source-code")
+}
+
+pub fn report_problem() -> String {
+  fl!("report-problem")
+}
+
+pub fn fonts_and_icons() -> String {
+  fl!("fonts-and-icons")
+}
+
+pub fn libraries() -> String {
+  fl!("libraries")
+}
+
+/// How many open-source libraries Rivet is built with.
+///
+/// ```
+/// use rivet_app::text::libraries_summary;
+///
+/// assert_eq!(
+///   libraries_summary(817),
+///   "Rivet is built with 817 open-source libraries."
+/// );
+/// ```
+pub fn libraries_summary(count: usize) -> String {
+  fl!("libraries-summary", count = count)
+}
+
+pub fn view_licenses() -> String {
+  fl!("view-licenses")
+}
+
+pub fn licenses_title() -> String {
+  fl!("licenses-title")
+}
+
+pub fn license_search_placeholder() -> String {
+  fl!("license-search-placeholder")
+}
+
+pub fn no_license_matches() -> String {
+  fl!("no-license-matches")
+}
+
+pub fn license_button() -> String {
+  fl!("license-button")
+}
+
+pub fn repository() -> String {
+  fl!("repository")
+}
+
+pub fn show_license() -> String {
+  fl!("show-license")
+}
+
+pub fn hide_license() -> String {
+  fl!("hide-license")
+}

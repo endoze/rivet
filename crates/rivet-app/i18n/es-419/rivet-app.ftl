@@ -509,3 +509,28 @@ rivet-out = Ya salió Rivet { $version }
 download-failed = No se pudo descargar Rivet { $version }: { $why }
 download-cancelled = se canceló.
 download-mismatch = no coincidía con su suma de comprobación, así que se eliminó.
+
+## Credits
+
+credits = Créditos
+credits-hint = Quién creó Rivet y el software libre con el que está hecho.
+view-credits = Ver
+made-by = Creado por { $author }
+rivet-license = Rivet es software libre con licencia MIT.
+github-profile = Perfil de GitHub
+source-code = Código fuente
+report-problem = Reportar un problema
+fonts-and-icons = Fuentes e íconos
+libraries = Bibliotecas de código abierto
+libraries-summary = { $count ->
+    [one] Rivet está hecho con { $count } biblioteca de código abierto.
+   *[other] Rivet está hecho con { $count } bibliotecas de código abierto.
+}
+view-licenses = Ver licencias
+licenses-title = Licencias de código abierto
+license-search-placeholder = Buscar bibliotecas
+no-license-matches = Ninguna biblioteca coincide con tu búsqueda.
+license-button = Licencia
+repository = Repositorio
+show-license = Mostrar licencia
+hide-license = Ocultar licencia

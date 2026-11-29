@@ -65,6 +65,65 @@ pub(crate) fn closed(state: &mut State) -> Vec<Effect> {
   effects
 }
 
+/// Shows the credits in place of the settings, saving what changed there.
+pub(crate) fn credits_pressed(state: &mut State) -> Vec<Effect> {
+  let Screen::Settings(game) = &state.screen else {
+    return Vec::new();
+  };
+  let game = game.clone();
+  let effects = save_unsaved(state);
+
+  state.screen = Screen::Credits(game);
+
+  effects
+}
+
+/// Returns from the credits to the settings they were opened from.
+pub(crate) fn credits_closed(state: &mut State) -> Vec<Effect> {
+  let Screen::Credits(game) = &state.screen else {
+    return Vec::new();
+  };
+
+  state.screen = Screen::Game(game.clone());
+
+  pressed(state)
+}
+
+/// Shows the licenses in place of the credits.
+pub(crate) fn licenses_pressed(state: &mut State) -> Vec<Effect> {
+  if let Screen::Credits(game) = &state.screen {
+    state.screen = Screen::Licenses(game.clone());
+  }
+
+  Vec::new()
+}
+
+/// Returns from the licenses to the credits, closing any license shown.
+pub(crate) fn licenses_closed(state: &mut State) -> Vec<Effect> {
+  if let Screen::Licenses(game) = &state.screen {
+    state.screen = Screen::Credits(game.clone());
+    state.license = None;
+  }
+
+  Vec::new()
+}
+
+/// Shows the license of the crate `name`, given as `name version`.
+pub(crate) fn license_chosen(state: &mut State, name: String) -> Vec<Effect> {
+  if matches!(state.screen, Screen::Licenses(_)) {
+    state.license = Some(name);
+  }
+
+  Vec::new()
+}
+
+/// Closes the license shown.
+pub(crate) fn license_dismissed(state: &mut State) -> Vec<Effect> {
+  state.license = None;
+
+  Vec::new()
+}
+
 /// Saves the settings when the settings screen changed them without saving.
 pub(crate) fn save_unsaved(state: &mut State) -> Vec<Effect> {
   if !std::mem::take(&mut state.settings_screen.unsaved) {
@@ -564,6 +623,89 @@ mod tests {
       left,
       vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
     );
+  }
+
+  #[test]
+  fn credits_open_from_settings_saving_typed_launch_arguments_first() {
+    let mut state = on_settings("valheim");
+
+    update(
+      &mut state,
+      Msg::LaunchArgumentsChanged("-console -windowed".to_string()),
+    );
+
+    let effects = update(&mut state, Msg::CreditsPressed);
+
+    assert_eq!(state.screen, Screen::Credits("valheim".to_string()));
+    assert_eq!(
+      effects,
+      vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
+    );
+  }
+
+  #[test]
+  fn closing_the_credits_returns_to_the_settings_with_launch_arguments_filled_in() {
+    let mut state = on_settings("valheim");
+
+    update(&mut state, Msg::CreditsPressed);
+
+    let effects = update(&mut state, Msg::CreditsClosed);
+
+    assert_eq!(state.screen, Screen::Settings("valheim".to_string()));
+    assert_eq!(
+      effects,
+      vec![Effect::FillLaunchArguments("-console".to_string())]
+    );
+  }
+
+  #[test]
+  fn a_crate_chosen_on_the_licenses_shows_its_license_until_dismissed() {
+    let mut state = on_settings("valheim");
+
+    update(&mut state, Msg::CreditsPressed);
+    update(&mut state, Msg::LicensesPressed);
+
+    assert_eq!(state.screen, Screen::Licenses("valheim".to_string()));
+
+    update(&mut state, Msg::LicenseChosen("serde 1.0.0".to_string()));
+
+    assert_eq!(state.license.as_deref(), Some("serde 1.0.0"));
+
+    update(&mut state, Msg::LicenseDismissed);
+
+    assert_eq!(state.license, None);
+  }
+
+  #[test]
+  fn leaving_the_licenses_returns_to_the_credits_and_closes_the_license_shown() {
+    let mut state = on_settings("valheim");
+
+    update(&mut state, Msg::CreditsPressed);
+    update(&mut state, Msg::LicensesPressed);
+    update(&mut state, Msg::LicenseChosen("serde 1.0.0".to_string()));
+    update(&mut state, Msg::LicensesClosed);
+
+    assert_eq!(state.screen, Screen::Credits("valheim".to_string()));
+    assert_eq!(state.license, None);
+  }
+
+  #[test]
+  fn a_license_is_shown_only_on_the_licenses() {
+    let mut state = on_settings("valheim");
+
+    update(&mut state, Msg::CreditsPressed);
+    update(&mut state, Msg::LicenseChosen("serde 1.0.0".to_string()));
+
+    assert_eq!(state.license, None);
+  }
+
+  #[test]
+  fn credits_open_only_from_settings() {
+    let mut state = opened("valheim");
+
+    assert_eq!(update(&mut state, Msg::CreditsPressed), vec![]);
+    assert_eq!(state.screen, Screen::Game("valheim".to_string()));
+    assert_eq!(update(&mut state, Msg::CreditsClosed), vec![]);
   }
 
   #[test]

@@ -496,3 +496,25 @@ rivet-out = Rivet { $version } 출시
 download-failed = Rivet { $version }을(를) 다운로드하지 못했습니다: { $why }
 download-cancelled = 취소되었습니다.
 download-mismatch = 체크섬이 일치하지 않아 삭제되었습니다.
+
+## Credits
+
+credits = 크레딧
+credits-hint = Rivet을 만든 사람과 Rivet이 사용하는 오픈 소스 소프트웨어입니다.
+view-credits = 보기
+made-by = 만든 사람: { $author }
+rivet-license = Rivet은 MIT 라이선스의 자유 소프트웨어입니다.
+github-profile = GitHub 프로필
+source-code = 소스 코드
+report-problem = 문제 보고
+fonts-and-icons = 글꼴 및 아이콘
+libraries = 오픈 소스 라이브러리
+libraries-summary = Rivet은 오픈 소스 라이브러리 { $count }개로 만들어졌습니다.
+view-licenses = 라이선스 보기
+licenses-title = 오픈 소스 라이선스
+license-search-placeholder = 라이브러리 검색
+no-license-matches = 검색과 일치하는 라이브러리가 없습니다.
+license-button = 라이선스
+repository = 저장소
+show-license = 라이선스 보기
+hide-license = 라이선스 숨기기

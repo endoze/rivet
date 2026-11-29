@@ -509,3 +509,28 @@ rivet-out = Rivet { $version } is out
 download-failed = Rivet { $version } could not be downloaded: { $why }
 download-cancelled = it was cancelled.
 download-mismatch = it did not match its checksum, so it was deleted.
+
+## Credits
+
+credits = Credits
+credits-hint = Who made Rivet, and the open-source software it is built with.
+view-credits = View
+made-by = Made by { $author }
+rivet-license = Rivet is free software under the MIT license.
+github-profile = GitHub profile
+source-code = Source code
+report-problem = Report a problem
+fonts-and-icons = Fonts and icons
+libraries = Open-source libraries
+libraries-summary = { $count ->
+    [one] Rivet is built with { $count } open-source library.
+   *[other] Rivet is built with { $count } open-source libraries.
+}
+view-licenses = View licenses
+licenses-title = Open-source licenses
+license-search-placeholder = Search libraries
+no-license-matches = No library matches your search.
+license-button = License
+repository = Repository
+show-license = Show license
+hide-license = Hide license

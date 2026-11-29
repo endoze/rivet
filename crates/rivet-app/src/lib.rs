@@ -3,6 +3,7 @@
 //! thread.
 
 pub mod assets;
+pub mod credits;
 mod icons;
 pub mod localize;
 mod modal;
@@ -58,6 +59,7 @@ use rivet_core::switcher::Naming;
 use rivet_core::updates::Badges;
 use rivet_core::{Command, Effect, Msg, Screen, State};
 use segmented::{Segment, Segmented};
+use std::collections::HashSet;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -105,6 +107,13 @@ pub struct Shell {
   /// Whether the window has been sized for the interface size, which waits
   /// for the settings to load.
   window_fitted: bool,
+  /// The license texts shown on the credits page, by their toggle's key.
+  shown_licenses: HashSet<SharedString>,
+  /// The licenses page's search over crate names.
+  license_search: Entity<InputState>,
+  /// The widths of the licenses page's list and license pane, so the pane
+  /// reopens at the width it was given.
+  license_panes: Entity<ResizableState>,
   _subscriptions: Vec<Subscription>,
   _inbox: Task<()>,
 }
@@ -151,6 +160,17 @@ impl Shell {
       |this: &mut Self, _, event: &InputEvent, _, cx| {
         if let InputEvent::PressEnter { .. } = event {
           this.submit_profile_name(cx);
+        }
+      },
+    );
+    let license_search =
+      cx.new(|cx| InputState::new(window, cx).placeholder(text::license_search_placeholder()));
+    let license_searched = cx.subscribe_in(
+      &license_search,
+      window,
+      |_: &mut Self, _, event: &InputEvent, _, cx| {
+        if let InputEvent::Change = event {
+          cx.notify();
         }
       },
     );
@@ -232,7 +252,11 @@ impl Shell {
       panes: cx.new(|_| ResizableState::default()),
       display_size: display_size(window, cx),
       window_fitted: false,
+      shown_licenses: HashSet::new(),
+      license_search,
+      license_panes: cx.new(|_| ResizableState::default()),
       _subscriptions: vec![
+        license_searched,
         searched,
         package_searched,
         named,
@@ -3271,6 +3295,8 @@ impl Render for Shell {
       Screen::Picker => self.render_picker(window, cx),
       Screen::Game(game) => self.render_game(&game, window, cx),
       Screen::Settings(game) => self.render_settings(&game, cx),
+      Screen::Credits(_) => self.render_credits(cx),
+      Screen::Licenses(_) => self.render_licenses(window, cx),
     };
     let status_bar = (self.state.screen != Screen::Starting).then(|| self.render_status_bar(cx));
 

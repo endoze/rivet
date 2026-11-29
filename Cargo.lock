@@ -6538,6 +6538,7 @@ dependencies = [
  "rivet-core",
  "rivet-platform",
  "rust-embed",
+ "serde",
  "serde_json",
  "tempfile",
  "thunderstore-engine",

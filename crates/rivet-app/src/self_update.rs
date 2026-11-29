@@ -103,10 +103,19 @@ impl Shell {
       .test_support()
       .into_any_element();
 
+    let credits = setting_row(
+      text::credits(),
+      vec![setting_hint(text::credits_hint(), palette)],
+      Button::new("open-credits")
+        .label(text::view_credits())
+        .small()
+        .on_click(cx.listener(|this, _, _, cx| this.dispatch(Msg::CreditsPressed, cx))),
+    );
+
     settings_section(
       text::rivet(),
       Some(version),
-      vec![check, automatic, links],
+      vec![check, automatic, links, credits],
       palette,
     )
   }

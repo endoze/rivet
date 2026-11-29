@@ -123,6 +123,9 @@ pub struct State {
   /// Whether Rivet is the app that opens install links, once registering
   /// for them has said.
   pub install_links: Option<bool>,
+  /// The crate whose license the licenses screen's dialog shows, as
+  /// `name version`.
+  pub license: Option<String>,
 }
 
 impl State {
@@ -161,6 +164,7 @@ impl State {
       opening: None,
       install_link: None,
       install_links: None,
+      license: None,
     }
   }
 }
@@ -176,6 +180,11 @@ pub enum Screen {
   Game(String),
   /// The settings of one game, by community slug, which return to it.
   Settings(String),
+  /// The credits, opened from one game's settings, which return to them.
+  Credits(String),
+  /// The licenses of the crates Rivet is built from, opened from the
+  /// credits, which return to them.
+  Licenses(String),
 }
 
 /// A failure to read or write the settings file, with the system's reason.
@@ -391,6 +400,18 @@ pub enum Msg {
   SettingsPressed,
   /// The settings screen was left for its game.
   SettingsClosed,
+  /// Credits was pressed on the settings screen.
+  CreditsPressed,
+  /// The credits were left for the settings they were opened from.
+  CreditsClosed,
+  /// View licenses was pressed on the credits.
+  LicensesPressed,
+  /// The licenses were left for the credits.
+  LicensesClosed,
+  /// A crate on the licenses screen was chosen, as `name version`.
+  LicenseChosen(String),
+  /// The dialog showing a crate's license was closed.
+  LicenseDismissed,
   /// Change was pressed beside a folder on the settings screen.
   ChangeFolderPressed(Target),
   /// The launch arguments on the settings screen were edited.
@@ -886,6 +907,12 @@ fn apply(state: &mut State, msg: Msg) -> Vec<Effect> {
     } => switcher::changed(state, game, change, result),
     Msg::SettingsPressed => settings_screen::pressed(state),
     Msg::SettingsClosed => settings_screen::closed(state),
+    Msg::CreditsPressed => settings_screen::credits_pressed(state),
+    Msg::CreditsClosed => settings_screen::credits_closed(state),
+    Msg::LicensesPressed => settings_screen::licenses_pressed(state),
+    Msg::LicensesClosed => settings_screen::licenses_closed(state),
+    Msg::LicenseChosen(name) => settings_screen::license_chosen(state, name),
+    Msg::LicenseDismissed => settings_screen::license_dismissed(state),
     Msg::ChangeFolderPressed(target) => settings_screen::change_pressed(state, target),
     Msg::LaunchArgumentsChanged(arguments) => settings_screen::arguments_changed(state, arguments),
     Msg::RuntimeChosen(choice) => settings_screen::runtime_chosen(state, choice),

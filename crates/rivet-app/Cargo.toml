@@ -16,6 +16,8 @@ reqwest_client.workspace = true
 rivet-platform.workspace = true
 rivet-core.workspace = true
 rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thunderstore-engine.workspace = true
 
 [build-dependencies]
@@ -24,7 +26,6 @@ fluent-syntax.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }
-serde_json.workspace = true
 tempfile.workspace = true
 thunderstore-engine = { workspace = true, features = ["rustls-tls", "test-support"] }
 

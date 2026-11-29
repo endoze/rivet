@@ -103,6 +103,7 @@
             rustfmt
             clippy
             rust-analyzer
+            cargo-about
           ];
 
           buildInputs = runtimeLibs;

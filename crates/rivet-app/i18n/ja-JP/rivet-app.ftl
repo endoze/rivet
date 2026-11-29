@@ -496,3 +496,25 @@ rivet-out = Rivet { $version }が公開されました
 download-failed = Rivet { $version }をダウンロードできませんでした：{ $why }
 download-cancelled = キャンセルされました。
 download-mismatch = チェックサムが一致しなかったため、削除されました。
+
+## Credits
+
+credits = クレジット
+credits-hint = Rivetの作者と、Rivetを構成するオープンソースソフトウェアです。
+view-credits = 表示
+made-by = 作者：{ $author }
+rivet-license = RivetはMITライセンスのフリーソフトウェアです。
+github-profile = GitHubプロフィール
+source-code = ソースコード
+report-problem = 問題を報告
+fonts-and-icons = フォントとアイコン
+libraries = オープンソースライブラリ
+libraries-summary = Rivetは{ $count }個のオープンソースライブラリで作られています。
+view-licenses = ライセンスを表示
+licenses-title = オープンソースライセンス
+license-search-placeholder = ライブラリを検索
+no-license-matches = 検索に一致するライブラリはありません。
+license-button = ライセンス
+repository = リポジトリ
+show-license = ライセンスを表示
+hide-license = ライセンスを隠す
