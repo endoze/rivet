@@ -35,6 +35,9 @@ pub struct Settings {
   /// window is on.
   #[serde(skip_serializing_if = "Option::is_none")]
   pub interface_size: Option<u16>,
+  /// The language Rivet's interface is in, or the system's.
+  #[serde(skip_serializing_if = "Language::is_system")]
+  pub language: Language,
   /// Whether the game picker shows its games as a list or a grid of covers.
   #[serde(skip_serializing_if = "PickerLayout::is_list")]
   pub picker_layout: PickerLayout,
@@ -160,6 +163,77 @@ pub enum Appearance {
 }
 
 impl Appearance {
+  fn is_system(&self) -> bool {
+    *self == Self::System
+  }
+}
+
+/// The language Rivet's interface is in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Language {
+  /// The first of the system's languages Rivet has, else English.
+  #[default]
+  System,
+  English,
+  /// Spain's Spanish.
+  Spanish,
+  LatinAmericanSpanish,
+  German,
+  French,
+  Polish,
+  BrazilianPortuguese,
+  Russian,
+  Japanese,
+  SimplifiedChinese,
+  Korean,
+}
+
+impl Language {
+  /// Every choice the Language setting offers, in the order it lists them:
+  /// the system's first, then by each language's name for itself.
+  pub const ALL: [Language; 12] = [
+    Self::System,
+    Self::German,
+    Self::English,
+    Self::Spanish,
+    Self::LatinAmericanSpanish,
+    Self::French,
+    Self::Polish,
+    Self::BrazilianPortuguese,
+    Self::Russian,
+    Self::Japanese,
+    Self::SimplifiedChinese,
+    Self::Korean,
+  ];
+
+  /// The language's tag, such as `es-ES` or `pt-BR`, or `None` for the
+  /// system's. Each tag names a folder under `rivet-app`'s `i18n/`.
+  ///
+  /// ```
+  /// use rivet_core::settings::Language;
+  ///
+  /// assert_eq!(Language::Spanish.tag(), Some("es-ES"));
+  /// assert_eq!(Language::LatinAmericanSpanish.tag(), Some("es-419"));
+  /// assert_eq!(Language::System.tag(), None);
+  /// ```
+  pub fn tag(self) -> Option<&'static str> {
+    match self {
+      Self::System => None,
+      Self::English => Some("en-US"),
+      Self::Spanish => Some("es-ES"),
+      Self::LatinAmericanSpanish => Some("es-419"),
+      Self::German => Some("de-DE"),
+      Self::French => Some("fr-FR"),
+      Self::Polish => Some("pl-PL"),
+      Self::BrazilianPortuguese => Some("pt-BR"),
+      Self::Russian => Some("ru-RU"),
+      Self::Japanese => Some("ja-JP"),
+      Self::SimplifiedChinese => Some("zh-CN"),
+      Self::Korean => Some("ko-KR"),
+    }
+  }
+
   fn is_system(&self) -> bool {
     *self == Self::System
   }

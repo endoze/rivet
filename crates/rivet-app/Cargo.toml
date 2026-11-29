@@ -10,13 +10,17 @@ repository.workspace = true
 rivet-commands.workspace = true
 futures.workspace = true
 gpui-kit.workspace = true
+i18n-embed.workspace = true
+i18n-embed-fl.workspace = true
 reqwest_client.workspace = true
 rivet-platform.workspace = true
 rivet-core.workspace = true
+rust-embed.workspace = true
 thunderstore-engine.workspace = true
 
 [build-dependencies]
 embed-resource.workspace = true
+fluent-syntax.workspace = true
 
 [dev-dependencies]
 gpui-kit = { workspace = true, features = ["test-support"] }

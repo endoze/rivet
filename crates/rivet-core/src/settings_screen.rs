@@ -3,7 +3,7 @@
 //! and whether it runs natively or under Proton on Linux.
 
 use crate::picker::{self, FolderRefusal, Refusal};
-use crate::settings::{Appearance, RuntimeChoice, ThemeFamily};
+use crate::settings::{Appearance, Language, RuntimeChoice, ThemeFamily};
 use crate::{Command, Effect, Screen, State, launch};
 use std::path::PathBuf;
 
@@ -124,6 +124,19 @@ pub(crate) fn appearance_chosen(state: &mut State, appearance: Appearance) -> Ve
   }
 
   state.settings.appearance = appearance;
+  state.settings_screen.unsaved = false;
+
+  vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
+}
+
+/// Records the language Rivet's interface is in and saves it. The shell
+/// shows the interface in it from the settings.
+pub(crate) fn language_chosen(state: &mut State, language: Language) -> Vec<Effect> {
+  if !matches!(state.screen, Screen::Settings(_)) || state.settings.language == language {
+    return Vec::new();
+  }
+
+  state.settings.language = language;
   state.settings_screen.unsaved = false;
 
   vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
@@ -263,7 +276,7 @@ pub(crate) fn folder_listed(
 mod tests {
   use super::*;
   use crate::picker::{FolderRefusal, Refusal};
-  use crate::settings::{Appearance, GameSettings, RuntimeChoice, Settings, ThemeFamily};
+  use crate::settings::{Appearance, GameSettings, Language, RuntimeChoice, Settings, ThemeFamily};
   use crate::{Command, Effect, Msg, Screen, State, test_ecosystem, update};
   use std::path::PathBuf;
   use thunderstore_engine::profile::launch::{
@@ -716,6 +729,23 @@ mod tests {
       vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
     );
     assert_eq!(update(&mut state, Msg::SettingsClosed), vec![]);
+  }
+
+  #[test]
+  fn choosing_a_language_saves_it_and_choosing_it_again_changes_nothing() {
+    let mut state = on_settings("valheim");
+
+    let effects = update(&mut state, Msg::LanguageChosen(Language::Spanish));
+
+    assert_eq!(state.settings.language, Language::Spanish);
+    assert_eq!(
+      effects,
+      vec![Effect::Run(Command::SaveSettings(state.settings.clone()))]
+    );
+    assert_eq!(
+      update(&mut state, Msg::LanguageChosen(Language::Spanish)),
+      vec![]
+    );
   }
 
   #[test]

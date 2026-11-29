@@ -36,7 +36,9 @@ use queue::{CloseChoice, Closing, Queue};
 use r2modman::R2modman;
 use readme::Readme;
 use self_update::{Download, DownloadFailure, Release, SelfUpdate, Settled};
-use settings::{Appearance, GameSettings, PickerLayout, RuntimeChoice, Settings, ThemeFamily};
+use settings::{
+  Appearance, GameSettings, Language, PickerLayout, RuntimeChoice, Settings, ThemeFamily,
+};
 use settings_screen::{SettingsScreen, Target};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -400,6 +402,9 @@ pub enum Msg {
   AppearanceChosen(Appearance),
   /// A family of themes was chosen on the settings screen.
   ThemeChosen(ThemeFamily),
+  /// The language of Rivet's interface, or the system's, was chosen on the
+  /// settings screen.
+  LanguageChosen(Language),
   /// An interface size was chosen on the settings screen, as a percentage,
   /// or `None` to pick one for the display.
   InterfaceSizeChosen(Option<u16>),
@@ -885,6 +890,7 @@ fn apply(state: &mut State, msg: Msg) -> Vec<Effect> {
     Msg::LaunchArgumentsChanged(arguments) => settings_screen::arguments_changed(state, arguments),
     Msg::RuntimeChosen(choice) => settings_screen::runtime_chosen(state, choice),
     Msg::AppearanceChosen(appearance) => settings_screen::appearance_chosen(state, appearance),
+    Msg::LanguageChosen(language) => settings_screen::language_chosen(state, language),
     Msg::ThemeChosen(theme) => settings_screen::theme_chosen(state, theme),
     Msg::InterfaceSizeChosen(size) => settings_screen::interface_size_chosen(state, size),
     Msg::RemoveLoaderFilesPressed => loader_files::remove_pressed(state),
