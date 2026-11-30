@@ -130,12 +130,16 @@
           # here rebuilds from scratch once.
           #
           # Nothing else keeps those libraries from garbage collection once
-          # the shell exits, so a root under target/ holds them for as long
-          # as the builds that need them, and `cargo clean` drops both.
+          # the shell exits, so a root in the checkout holds them. It sits at
+          # the workspace root, wherever the shell is entered, and outside
+          # target/ so a build after `cargo clean` in the same shell is still
+          # covered.
           shellHook = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             export CARGO_TARGET_${pkgs.stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS="-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-rpath,${runtimeLibPath}"
-            mkdir -p target
-            nix-store --add-root target/runtime-libs --realise ${runtimeLibsRoot} > /dev/null
+            if manifest="$(cargo locate-project --workspace --message-format plain 2>/dev/null)"; then
+              mkdir -p "''${manifest%/*}/.gcroots"
+              nix-store --add-root "''${manifest%/*}/.gcroots/runtime-libs" --realise ${runtimeLibsRoot} > /dev/null
+            fi
           '';
         };
 
