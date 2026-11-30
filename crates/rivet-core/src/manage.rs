@@ -136,6 +136,7 @@ pub struct SetEnabled {
 ///   dependencies: vec![],
 ///   installed_at: 0,
 ///   pinned: false,
+///   local: false,
 /// };
 /// let installed: Installed = [
 ///   ("Bob-Zip".to_string(), package("Bob")),

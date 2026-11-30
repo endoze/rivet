@@ -520,6 +520,19 @@ pub fn planned(package: &Planned) -> String {
   }
 }
 
+/// Where the local package the install modal confirms comes from.
+pub fn local_mod_from(zip: &Path) -> String {
+  fl!("local-mod-from", file = file_name(zip))
+}
+/// The dependencies of a local package the index lacks, which it installs
+/// without.
+pub fn local_missing(missing: &[String]) -> Failure {
+  Failure {
+    headline: fl!("local-missing-headline"),
+    detail: fl!("thunderstore-lacks", missing = missing.join(", ")),
+    next: fl!("local-missing-next"),
+  }
+}
 /// Dependencies the package index does not have, so the install cannot go
 /// ahead.
 pub fn missing_dependencies(missing: &[String]) -> Failure {
@@ -662,6 +675,10 @@ pub fn updates_available(count: usize) -> String {
 
 pub fn deprecated() -> String {
   fl!("deprecated")
+}
+/// The tag on a local package.
+pub fn local() -> String {
+  fl!("local")
 }
 pub fn pinned() -> String {
   fl!("pinned")
@@ -1420,6 +1437,10 @@ pub fn notice(notice: &Notice, game_name: impl Fn(&str) -> String) -> Told {
       title: fl!("import-needs-game", file = file_name(file)),
       detail: vec![fl!("import-needs-game-detail")],
     },
+    Notice::ZipRefused { zip, reason } => Told {
+      title: fl!("mod-zip-refused", file = file_name(zip)),
+      detail: vec![reason.clone(), fl!("mod-zip-refused-next")],
+    },
     Notice::ImportBusy(file) => Told {
       title: fl!("import-busy", file = file_name(file)),
       detail: vec![fl!("import-busy-detail")],
@@ -1687,6 +1708,10 @@ pub fn share_file() -> String {
 }
 pub fn import_code() -> String {
   fl!("import-code")
+}
+/// The Installed tab's button that installs a package from a zip on disk.
+pub fn install_zip() -> String {
+  fl!("install-zip")
 }
 pub fn import_file() -> String {
   fl!("import-file")

@@ -3,6 +3,7 @@
 
 pub mod handoff;
 mod install_link;
+mod local;
 mod portability;
 mod self_update;
 
@@ -219,6 +220,21 @@ pub async fn run(
     Command::Install(install) => {
       let operation = install.operation;
       let outcome = install_package(config, install, progress.clone()).await;
+
+      config.cancels.forget(operation);
+
+      Msg::OperationFinished {
+        operation,
+        outcome: outcome.map_err(|error| error.to_string()),
+      }
+    }
+    Command::ReadZip(zip) => Msg::ZipRead {
+      zip: zip.clone(),
+      read: local::read(zip).await,
+    },
+    Command::InstallLocal(install) => {
+      let operation = install.operation;
+      let outcome = local::install(config, install, progress.clone()).await;
 
       config.cancels.forget(operation);
 
@@ -1063,6 +1079,7 @@ fn installed(recorded: &[ProfileMod]) -> Installed {
           .collect(),
         installed_at: entry.installed_at_time,
         pinned: false,
+        local: entry.local,
       };
 
       (entry.name.clone(), package)
@@ -1635,7 +1652,7 @@ mod tests {
     }
   }
 
-  fn open_profile(game: &str) -> Command {
+  pub(crate) fn open_profile(game: &str) -> Command {
     Command::OpenProfile {
       game: game.to_string(),
       profile: DEFAULT_PROFILE.to_string(),

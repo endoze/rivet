@@ -325,6 +325,7 @@ impl Shell {
         Effect::ChooseFolder => self.choose_folder(cx),
         Effect::ChooseExportFile(suggested) => self.choose_export_file(&suggested, cx),
         Effect::ChooseImportFile => self.choose_import_file(cx),
+        Effect::ChooseZip => self.choose_zip(cx),
         Effect::FillProfileName(text) => self.fill_profile_name = Some(text),
         Effect::FillLaunchArguments(text) => self.fill_launch_arguments = Some(text),
         Effect::OpenUrl(url) => cx.open_url(&url),
@@ -407,6 +408,17 @@ impl Shell {
     });
 
     self.answer_path_prompt(answer, Msg::ImportFileChosen, cx);
+  }
+
+  fn choose_zip(&mut self, cx: &mut Context<Self>) {
+    let answer = cx.prompt_for_paths(PathPromptOptions {
+      files: true,
+      directories: false,
+      multiple: false,
+      prompt: None,
+    });
+
+    self.answer_path_prompt(answer, Msg::ZipChosen, cx);
   }
 
   /// Dispatches the first path a dialog answers with, wrapped by `msg`, or
@@ -964,6 +976,7 @@ impl Shell {
     let shown = self.state.details_shown;
     let pixels = |size: f32| spec(size).to_pixels(window.rem_size());
     let content = window.viewport_size().width - pixels(SIDEBAR_WIDTH + 2. * MAIN_PADDING);
+    let compact = content < pixels(TOOLBAR_FULL_WIDTH);
     let pane_width = (content * DETAILS_SHARE).max(pixels(DETAILS_MIN_WIDTH));
     let content = match self.state.tab {
       Tab::Browse => self
@@ -1023,7 +1036,7 @@ impl Shell {
             _ => None,
           }),
       )
-      .child(self.render_toolbar(cx))
+      .child(self.render_toolbar(compact, cx))
       .child(div().flex().flex_1().min_h_0().child(panes));
 
     div()
@@ -1322,26 +1335,40 @@ impl Shell {
   /// so switching views leaves the list where it was: the segmented control
   /// choosing the view, the search box of the view shown, the Filter menu and
   /// right after it that view's actions, and at the far end Details while the
-  /// detail pane is closed.
-  /// Details keeps its slot [`DETAILS_BUTTON_WIDTH`] wide while the pane is
-  /// open, so nothing moves when it comes and goes.
-  fn render_toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+  /// detail pane is closed. When `compact`, as in a narrow window, Install
+  /// from zip and Details show only their icons, so neither is cut off.
+  /// Details keeps its slot [`DETAILS_BUTTON_WIDTH`] wide, or
+  /// [`DETAILS_ICON_WIDTH`] when compact, while the pane is open, so nothing
+  /// moves when it comes and goes.
+  fn render_toolbar(&self, compact: bool, cx: &mut Context<Self>) -> AnyElement {
     let shell = cx.weak_entity();
     let (search_id, search) = match self.state.tab {
       Tab::Installed => ("installed-search", &self.installed_search),
       Tab::Browse => ("package-search", &self.package_search),
     };
     let tools = match self.state.tab {
-      Tab::Installed => self.render_profile_tools(&shell),
+      Tab::Installed => self.render_profile_tools(&shell, compact),
       Tab::Browse => self.render_browse_tools(&shell),
     };
     let open_details = (!self.state.details_shown).then(|| {
-      Button::new("open-details")
-        .label(text::details())
+      let button = Button::new("open-details")
         .icon(IconName::PanelRightOpen)
         .small()
-        .on_click(send(&shell, Msg::ShowDetails(true)))
+        .on_click(send(&shell, Msg::ShowDetails(true)));
+
+      if compact {
+        button
+          .tooltip(text::details())
+          .accessibility_label(text::details())
+      } else {
+        button.label(text::details())
+      }
     });
+    let details_width = if compact {
+      DETAILS_ICON_WIDTH
+    } else {
+      DETAILS_BUTTON_WIDTH
+    };
 
     h_flex()
       .id("toolbar")
@@ -1353,7 +1380,11 @@ impl Shell {
         div()
           .id(search_id)
           .flex_shrink(1.)
-          .min_w(spec(SEARCH_MIN_WIDTH))
+          .min_w(spec(if compact {
+            SEARCH_COMPACT_MIN_WIDTH
+          } else {
+            SEARCH_MIN_WIDTH
+          }))
           .w(spec(SEARCH_WIDTH))
           .child(
             Input::new(search)
@@ -1369,7 +1400,7 @@ impl Shell {
       .child(
         h_flex()
           .flex_none()
-          .w(spec(DETAILS_BUTTON_WIDTH))
+          .w(spec(details_width))
           .justify_end()
           .children(open_details),
       )
@@ -1412,9 +1443,11 @@ impl Shell {
   }
 
   /// The profile view's actions: its sort, named on the button like
-  /// Thunderstore's.
-  fn render_profile_tools(&self, shell: &WeakEntity<Self>) -> Vec<AnyElement> {
+  /// Thunderstore's, then Install from zip in a game whose mods Rivet
+  /// installs, as only its icon when `compact`.
+  fn render_profile_tools(&self, shell: &WeakEntity<Self>, compact: bool) -> Vec<AnyElement> {
     let sort = self.state.manage.sort;
+    let shell_for_zip = shell.clone();
     let shell = shell.clone();
     let button = Button::new("installed-sort")
       .label(text::installed_sort_menu(sort))
@@ -1444,8 +1477,26 @@ impl Shell {
             Sort::Newest,
           ))
       });
+    let install_zip = self.state.installs_mods().then(|| {
+      let button = Button::new("install-zip")
+        .icon(IconName::Plus)
+        .small()
+        .disabled(!self.state.can_install_zip())
+        .on_click(send(&shell_for_zip, Msg::InstallZipPressed));
+      let button = if compact {
+        button
+          .tooltip(text::install_zip())
+          .accessibility_label(text::install_zip())
+      } else {
+        button.label(text::install_zip())
+      };
 
-    vec![button.into_any_element()]
+      button.into_any_element()
+    });
+
+    std::iter::once(button.into_any_element())
+      .chain(install_zip)
+      .collect()
   }
 
   /// The menu filtering the view shown: a checkbox per category, which both
@@ -2391,8 +2442,9 @@ fn render_running(
 }
 
 /// A mod of the open profile's tags, each found in tests by
-/// `{scope}{kind}-badge-{full_name}`: the mod loader's, then a newer
-/// version, its pin, its deprecation, and the mods it misses.
+/// `{scope}{kind}-badge-{full_name}`: the mod loader's, then whether it was
+/// installed from a zip, a newer version, its pin, its deprecation, and the
+/// mods it misses.
 fn mod_tags(
   state: &State,
   full_name: &str,
@@ -2407,6 +2459,9 @@ fn mod_tags(
   };
   let state_tags = badges.into_iter().flat_map(|badges| {
     [
+      badges
+        .local
+        .then(|| tag("local", palette.muted_text, text::local())),
       badges.update.as_deref().map(|version| {
         tag(
           "update",
@@ -2983,10 +3038,18 @@ const TOOLBAR_HEIGHT: f32 = 36.0;
 const VIEW_COUNT_WIDTH: f32 = 28.0;
 const SEARCH_WIDTH: f32 = 340.0;
 const SEARCH_MIN_WIDTH: f32 = 160.0;
+/// How far the search box shrinks in a compact toolbar.
+const SEARCH_COMPACT_MIN_WIDTH: f32 = 120.0;
 /// Wide enough for a small button reading `Filter (99)` with its caret.
 const FILTER_BUTTON_WIDTH: f32 = 104.0;
 /// The padding around a game's main column, beside the sidebar.
 const MAIN_PADDING: f32 = 16.0;
+/// How wide the main column must be for the toolbar's buttons to show their
+/// names. English needs about 950; the rest leaves room for longer
+/// translations.
+const TOOLBAR_FULL_WIDTH: f32 = 1040.0;
+/// Details' slot in the toolbar when it shows only its icon.
+const DETAILS_ICON_WIDTH: f32 = 32.0;
 /// How much of the width beside the sidebar the detail pane starts with.
 const DETAILS_SHARE: f32 = 0.42;
 const DETAILS_MIN_WIDTH: f32 = 320.0;

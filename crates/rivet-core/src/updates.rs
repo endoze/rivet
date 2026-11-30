@@ -22,6 +22,9 @@ pub struct Badges {
   /// The packages it requires that the profile does not hold, by
   /// `Owner-Name`.
   pub missing: Vec<String>,
+  /// The package was installed from a zip, so it has no update or
+  /// deprecation, whatever the index lists under its name.
+  pub local: bool,
 }
 
 impl Badges {
@@ -34,8 +37,9 @@ impl Badges {
 ///
 /// A package is outdated when the version `index` published last is newer
 /// than the installed one, the version an update installs. A pinned package
-/// carries the newer version too, though updates leave it alone. Without an
-/// index, only pins and missing dependencies are known.
+/// carries the newer version too, though updates leave it alone. A local package
+/// is never outdated or deprecated. Without an index, only pins, local packages
+/// and missing dependencies are known.
 pub fn badges(installed: &Installed, index: Option<&Index>) -> BTreeMap<String, Badges> {
   installed
     .iter()
@@ -46,12 +50,14 @@ pub fn badges(installed: &Installed, index: Option<&Index>) -> BTreeMap<String, 
         .filter(|needed| !installed.contains_key(*needed))
         .cloned()
         .collect();
+      let index = index.filter(|_| !package.local);
       let listed = index.and_then(|index| index.package(full_name));
       let badge = Badges {
         update: newer(package, index, full_name),
         pinned: package.pinned,
         deprecated: listed.is_some_and(|row| row.is_deprecated()),
         missing,
+        local: package.local,
       };
 
       (full_name.clone(), badge)
@@ -229,6 +235,26 @@ mod tests {
     assert_eq!(
       badges(&installed, Some(&index)),
       [("Owner-Mod".to_string(), update_to("1.0.10"))].into()
+    );
+  }
+
+  #[test]
+  fn a_local_package_is_marked_local_and_never_outdated_or_deprecated_by_a_listing_of_its_name() {
+    let mut installed = crate::test_installed(&[("Owner-Mine", "1.0.0")]);
+    let index = index(vec![listed("Owner-Mine", &["1.0.0", "2.0.0"], true)]);
+
+    installed.get_mut("Owner-Mine").unwrap().local = true;
+
+    assert_eq!(
+      badges(&installed, Some(&index)),
+      [(
+        "Owner-Mine".to_string(),
+        Badges {
+          local: true,
+          ..Badges::default()
+        }
+      )]
+      .into()
     );
   }
 

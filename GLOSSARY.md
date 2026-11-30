@@ -34,3 +34,7 @@ _Avoid_: Task, job, action
 **Install link**:
 A `ror2mm://` link from Thunderstore's "Install with Mod Manager" button, naming one version of a package to install. r2modman opens the same links.
 _Avoid_: Protocol link, deep link
+
+**Local package**:
+A package installed from a zip on disk rather than downloaded from Thunderstore, such as a mod author's own build. Updates leave it alone, and it meets any dependency on its name. Interface text calls it a local mod.
+_Avoid_: Sideloaded mod, manual mod, offline mod
