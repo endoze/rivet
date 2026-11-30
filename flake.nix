@@ -31,6 +31,10 @@
 
         runtimeLibPath = pkgs.lib.makeLibraryPath runtimeLibs;
 
+        # Refers to every library on runtimeLibPath, so one garbage collector
+        # root on it keeps them all.
+        runtimeLibsRoot = pkgs.writeText "rivet-runtime-libs" runtimeLibPath;
+
         windowsTarget = "x86_64-pc-windows-msvc";
 
         # rust-toolchain.toml picks the Rust that every build uses: these
@@ -124,8 +128,14 @@
           # build so Rivet also starts outside this shell, as from a launcher
           # or an install link. CI's cache key follows this file, so a change
           # here rebuilds from scratch once.
+          #
+          # Nothing else keeps those libraries from garbage collection once
+          # the shell exits, so a root under target/ holds them for as long
+          # as the builds that need them, and `cargo clean` drops both.
           shellHook = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             export CARGO_TARGET_${pkgs.stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS="-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-rpath,${runtimeLibPath}"
+            mkdir -p target
+            nix-store --add-root target/runtime-libs --realise ${runtimeLibsRoot} > /dev/null
           '';
         };
 
