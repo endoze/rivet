@@ -29,14 +29,26 @@
           zstd
         ];
 
+        runtimeLibPath = pkgs.lib.makeLibraryPath runtimeLibs;
+
         windowsTarget = "x86_64-pc-windows-msvc";
 
-        # nixpkgs' rustc ships only the host's standard library.
+        # rust-toolchain.toml picks the Rust that every build uses: these
+        # shells, CI and the releases. The hash is of that release's channel
+        # manifest, so it changes with the version there.
+        toolchainFile = ./rust-toolchain.toml;
+        channelHash = "sha256-MFHoWVcPZKjFrLnQnodCXbUsfZcofGfo9tV9fTTvklg=";
+        rustToolchain = fenix.packages.${system}.fromToolchainFile {
+          file = toolchainFile;
+          sha256 = channelHash;
+        };
+
         windowsToolchain = with fenix.packages.${system}; combine [
-          stable.rustc
-          stable.cargo
-          stable.rust-std
-          targets.${windowsTarget}.stable.rust-std
+          rustToolchain
+          (targets.${windowsTarget}.toolchainOf {
+            channel = (builtins.fromTOML (builtins.readFile toolchainFile)).toolchain.channel;
+            sha256 = channelHash;
+          }).rust-std
         ];
 
         windowsBuildInputs = with pkgs; [
@@ -98,17 +110,23 @@
             pkg-config
             cmake
             clang
-            rustc
-            cargo
-            rustfmt
-            clippy
+            rustToolchain
             rust-analyzer
             cargo-about
-          ];
+          ] ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux llvmPackages.bintools;
 
           buildInputs = runtimeLibs;
 
-          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath runtimeLibs;
+          LD_LIBRARY_PATH = runtimeLibPath;
+
+          # Links with lld, as the release builds do, through nixpkgs' wrapper
+          # so the binary gets NixOS's loader. Bakes the library path into the
+          # build so Rivet also starts outside this shell, as from a launcher
+          # or an install link. CI's cache key follows this file, so a change
+          # here rebuilds from scratch once.
+          shellHook = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+            export CARGO_TARGET_${pkgs.stdenv.hostPlatform.rust.cargoEnvVarTarget}_RUSTFLAGS="-C link-arg=-fuse-ld=lld -C link-arg=-Wl,-rpath,${runtimeLibPath}"
+          '';
         };
 
         # Cross-compiles Rivet for Windows and runs its tests under Wine:
