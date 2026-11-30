@@ -34,12 +34,17 @@ pub struct Cover {
   pub path: String,
 }
 
-/// Shows the picker, asking for the covers of the games it offers that are
-/// not cached yet, unless they are already being cached. A cover that could
-/// not be fetched is asked for again the next time the picker shows.
+/// Shows the picker, with [`cache_covers`]. A cover that could not be
+/// fetched is asked for again the next time the picker shows.
 pub(crate) fn show(state: &mut State) -> Vec<Effect> {
   state.screen = Screen::Picker;
 
+  cache_covers(state)
+}
+
+/// Asks for the covers of the games the picker offers that are not cached
+/// yet, unless they are already being cached.
+pub(crate) fn cache_covers(state: &mut State) -> Vec<Effect> {
   if state.picker.caching_covers {
     return Vec::new();
   }

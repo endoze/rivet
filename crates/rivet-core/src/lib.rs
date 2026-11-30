@@ -764,7 +764,11 @@ fn apply(state: &mut State, msg: Msg) -> Vec<Effect> {
 
       let mut effects = match state.settings.last_game.clone() {
         Some(game) if offered(state, &game) && state.settings.folder(&game).is_some() => {
-          show_game(state, game)
+          let mut effects = show_game(state, game);
+
+          effects.extend(picker::cache_covers(state));
+
+          effects
         }
         _ => picker::show(state),
       };
@@ -1607,7 +1611,23 @@ mod tests {
     assert_eq!(effects, vec![cache_valheim_cover()]);
   }
 
-  /// A Linux state on Valheim, with a cover for it, after its settings.
+  #[test]
+  fn starting_into_the_last_game_caches_the_covers() {
+    let mut state = State::new(covered_ecosystem());
+
+    update(&mut state, Msg::Started);
+
+    let effects = update(
+      &mut state,
+      Msg::SettingsLoaded(Ok(settings_with("valheim", "/games/valheim"))),
+    );
+
+    assert_eq!(state.screen, Screen::Game("valheim".to_string()));
+    assert!(effects.contains(&cache_valheim_cover()), "{effects:?}");
+  }
+
+  /// A Linux state on Valheim, with a cover for it, after its settings, once
+  /// caching the covers its start asked for ended without finding any.
   fn in_covered_valheim() -> State {
     let mut state = State::new(covered_ecosystem());
 
@@ -1618,6 +1638,7 @@ mod tests {
       &mut state,
       Msg::SettingsLoaded(Ok(settings_with("valheim", "/games/valheim"))),
     );
+    update(&mut state, Msg::CoverCachingEnded);
 
     state
   }

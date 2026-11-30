@@ -1853,6 +1853,13 @@ pub fn details() -> String {
 pub fn hide_details() -> String {
   fl!("hide-details")
 }
+/// Opens the collapsed sidebar over the list.
+pub fn show_sidebar() -> String {
+  fl!("show-sidebar")
+}
+pub fn hide_sidebar() -> String {
+  fl!("hide-sidebar")
+}
 pub fn downloads_label() -> String {
   fl!("downloads-label")
 }
