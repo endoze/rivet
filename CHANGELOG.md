@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0](https://github.com/endoze/rivet/compare/v0.7.0...v0.8.0) - 2026-12-01
+
+### Added
+
+- *(app)* fit the game screen to narrow windows
+- install a mod from a zip
+
+### Other
+
+- update Cargo.toml dependencies
+
 ## [0.7.0](https://github.com/endoze/rivet/compare/v0.6.0...v0.7.0) - 2026-11-29
 
 ### Added
