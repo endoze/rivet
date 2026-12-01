@@ -1620,9 +1620,12 @@ mod tests {
     let config = config_for(&dir, &mock);
 
     run_now(refresh("valheim", Fetch::Always), &config);
-    drop(mock);
 
-    let answer = run_now(refresh("valheim", Fetch::IfStale), &config);
+    let unreachable = Config {
+      thunderstore: "http://127.0.0.1:0".to_string(),
+      ..config
+    };
+    let answer = run_now(refresh("valheim", Fetch::IfStale), &unreachable);
 
     assert!(
       matches!(&answer, Msg::IndexRefreshed { index: Err(_), .. }),
