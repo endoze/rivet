@@ -35,9 +35,10 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
   Anchor, AnyElement, AnyWindowHandle, App, AppContext as _, Bounds, ClickEvent, ClipboardItem,
   Context, DEFAULT_WINDOW_SIZE, Div, ElementId, Entity, FocusHandle, FontWeight, Hsla,
-  InteractiveElement as _, IntoElement, ParentElement as _, PathPromptOptions, Pixels, Render,
-  SharedString, Size, Stateful, StatefulInteractiveElement as _, Styled as _, StyledImage as _,
-  Subscription, Task, TestSupportExt as _, WeakEntity, Window, div, img, uniform_list,
+  InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _,
+  PathPromptOptions, Pixels, Render, SharedString, Size, Stateful, StatefulInteractiveElement as _,
+  Styled as _, StyledImage as _, Subscription, Task, TestSupportExt as _, WeakEntity, Window, div,
+  img, uniform_list,
 };
 use icons::IconCache;
 use modal::Modal;
@@ -101,6 +102,9 @@ pub struct Shell {
   /// The widths of the list and the detail pane, kept while the app runs so
   /// the pane reopens at the width it was given.
   panes: Entity<ResizableState>,
+  /// Whether the full sidebar shows over the list of a window too narrow
+  /// for it beside the list.
+  sidebar_open: bool,
   /// The interface size, as a percentage, picked for the display the window
   /// is on, used until the user chooses one.
   display_size: u16,
@@ -250,6 +254,7 @@ impl Shell {
       installed_search,
       icons: cx.new(|_| IconCache::new()),
       panes: cx.new(|_| ResizableState::default()),
+      sidebar_open: false,
       display_size: display_size(window, cx),
       window_fitted: false,
       shown_licenses: HashSet::new(),
@@ -969,15 +974,31 @@ impl Shell {
   }
 
   /// A game: the sidebar, and beside it the banners that need action, the
-  /// toolbar over the list, and the detail pane while it is shown. The pane starts [`DETAILS_SHARE`] of the width beside the
-  /// sidebar, and keeps whatever width it is dragged to.
-  fn render_game(&self, game: &str, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+  /// toolbar over the list, and the detail pane while it is shown. The pane
+  /// starts [`DETAILS_SHARE`] of the width beside the sidebar, and keeps
+  /// whatever width it is dragged to.
+  ///
+  /// A narrowing window gives up space in stages: the toolbar's buttons
+  /// show only icons, then the toolbar takes two rows, then the pane hides
+  /// until the list and the pane fit again, then the sidebar collapses to a
+  /// strip whose button opens it over the list.
+  fn render_game(&mut self, game: &str, window: &Window, cx: &mut Context<Self>) -> AnyElement {
     let palette = Palette::new(cx);
-    let shown = self.state.details_shown;
     let pixels = |size: f32| spec(size).to_pixels(window.rem_size());
-    let content = window.viewport_size().width - pixels(SIDEBAR_WIDTH + 2. * MAIN_PADDING);
-    let compact = content < pixels(TOOLBAR_FULL_WIDTH);
+    let viewport = window.viewport_size().width;
+    let strip = viewport < pixels(SIDEBAR_WIDTH + 2. * MAIN_PADDING + MAIN_MIN_WIDTH);
+    let sidebar_width = if strip { STRIP_WIDTH } else { SIDEBAR_WIDTH };
+    let content = viewport - pixels(sidebar_width + 2. * MAIN_PADDING);
+    let fit = Fit {
+      compact: content < pixels(TOOLBAR_FULL_WIDTH),
+      two_rows: content < pixels(TOOLBAR_ONE_ROW_WIDTH),
+      pane: content >= pixels(LIST_MIN_WIDTH + DETAILS_MIN_WIDTH),
+    };
+    let shown = self.state.details_shown && fit.pane;
     let pane_width = (content * DETAILS_SHARE).max(pixels(DETAILS_MIN_WIDTH));
+
+    self.sidebar_open &= strip;
+
     let content = match self.state.tab {
       Tab::Browse => self
         .state
@@ -1036,14 +1057,50 @@ impl Shell {
             _ => None,
           }),
       )
-      .child(self.render_toolbar(compact, cx))
+      .child(self.render_toolbar(fit, cx))
       .child(div().flex().flex_1().min_h_0().child(panes));
+    let sidebar = if strip {
+      self.render_sidebar_strip(game, cx)
+    } else {
+      self.render_sidebar(game, false, cx)
+    };
+    let overlay = self.sidebar_open.then(|| {
+      let close = cx.listener(|this, _: &MouseDownEvent, _, cx| {
+        this.sidebar_open = false;
+        cx.notify();
+      });
+
+      div()
+        .absolute()
+        .inset_0()
+        .child(
+          div()
+            .id("sidebar-backdrop")
+            .absolute()
+            .inset_0()
+            .bg(cx.theme().overlay)
+            .on_mouse_down(MouseButton::Left, close)
+            .test_support(),
+        )
+        .child(
+          div()
+            .absolute()
+            .top_0()
+            .left_0()
+            .h_full()
+            .occlude()
+            .shadow_lg()
+            .child(self.render_sidebar(game, true, cx)),
+        )
+    });
 
     div()
+      .relative()
       .flex()
       .size_full()
-      .child(self.render_sidebar(game, cx))
+      .child(sidebar)
       .child(main)
+      .children(overlay)
       .into_any_element()
   }
 
@@ -1335,13 +1392,16 @@ impl Shell {
   /// so switching views leaves the list where it was: the segmented control
   /// choosing the view, the search box of the view shown, the Filter menu and
   /// right after it that view's actions, and at the far end Details while the
-  /// detail pane is closed. When `compact`, as in a narrow window, Install
-  /// from zip and Details show only their icons, so neither is cut off.
-  /// Details keeps its slot [`DETAILS_BUTTON_WIDTH`] wide, or
+  /// detail pane is closed. As `fit` says for a narrow window, Install from
+  /// zip and Details show only their icons, and the Filter menu with the
+  /// actions after it moves to a second row, both views alike, so nothing
+  /// is cut off. Details keeps its slot [`DETAILS_BUTTON_WIDTH`] wide, or
   /// [`DETAILS_ICON_WIDTH`] when compact, while the pane is open, so nothing
-  /// moves when it comes and goes.
-  fn render_toolbar(&self, compact: bool, cx: &mut Context<Self>) -> AnyElement {
+  /// moves when it comes and goes; it has no slot where the pane does not
+  /// fit.
+  fn render_toolbar(&self, fit: Fit, cx: &mut Context<Self>) -> AnyElement {
     let shell = cx.weak_entity();
+    let compact = fit.compact;
     let (search_id, search) = match self.state.tab {
       Tab::Installed => ("installed-search", &self.installed_search),
       Tab::Browse => ("package-search", &self.package_search),
@@ -1370,40 +1430,51 @@ impl Shell {
       DETAILS_BUTTON_WIDTH
     };
 
-    h_flex()
+    let search = div()
+      .id(search_id)
+      .flex_shrink(1.)
+      .min_w(spec(if compact {
+        SEARCH_COMPACT_MIN_WIDTH
+      } else {
+        SEARCH_MIN_WIDTH
+      }))
+      .w(spec(SEARCH_WIDTH))
+      .child(
+        Input::new(search)
+          .small()
+          .prefix(Icon::new(IconName::Search))
+          .cleanable(true),
+      )
+      .test_support();
+    let details_slot = fit.pane.then(|| {
+      h_flex()
+        .flex_none()
+        .w(spec(details_width))
+        .justify_end()
+        .children(open_details)
+    });
+    let row = || h_flex().flex_none().h(spec(TOOLBAR_HEIGHT)).gap_3();
+    let views = row().child(self.render_views(&shell)).child(search);
+    let actions = [self.render_filter_menu(&shell).into_any_element()]
+      .into_iter()
+      .chain(tools)
+      .chain([div().flex_1().into_any_element()])
+      .chain(details_slot.map(IntoElement::into_any_element));
+
+    if fit.two_rows {
+      return v_flex()
+        .id("toolbar")
+        .flex_none()
+        .gap_1()
+        .child(views)
+        .child(row().children(actions))
+        .test_support()
+        .into_any_element();
+    }
+
+    views
       .id("toolbar")
-      .flex_none()
-      .h(spec(TOOLBAR_HEIGHT))
-      .gap_3()
-      .child(self.render_views(&shell))
-      .child(
-        div()
-          .id(search_id)
-          .flex_shrink(1.)
-          .min_w(spec(if compact {
-            SEARCH_COMPACT_MIN_WIDTH
-          } else {
-            SEARCH_MIN_WIDTH
-          }))
-          .w(spec(SEARCH_WIDTH))
-          .child(
-            Input::new(search)
-              .small()
-              .prefix(Icon::new(IconName::Search))
-              .cleanable(true),
-          )
-          .test_support(),
-      )
-      .child(self.render_filter_menu(&shell))
-      .children(tools)
-      .child(div().flex_1())
-      .child(
-        h_flex()
-          .flex_none()
-          .w(spec(details_width))
-          .justify_end()
-          .children(open_details),
-      )
+      .children(actions)
       .test_support()
       .into_any_element()
   }
@@ -1834,12 +1905,24 @@ impl Shell {
   /// launch buttons, the game's profiles with the ways to add one, then the
   /// actions on the current profile and the game's settings. The line saying
   /// how the game runs keeps its height while that is found out, so nothing
-  /// under it moves.
-  fn render_sidebar(&self, game: &str, cx: &mut Context<Self>) -> AnyElement {
+  /// under it moves. When `overlaid` over a narrow window's list, a button
+  /// beside Switch closes it.
+  fn render_sidebar(&self, game: &str, overlaid: bool, cx: &mut Context<Self>) -> AnyElement {
     let palette = Palette::new(cx);
     let shell = cx.weak_entity();
     let state = &self.state;
     let can_launch = state.can_launch();
+    let close = overlaid.then(|| {
+      Button::new("close-sidebar")
+        .icon(IconName::PanelLeftClose)
+        .small()
+        .tooltip(text::hide_sidebar())
+        .accessibility_label(text::hide_sidebar())
+        .on_click(cx.listener(|this, _, _, cx| {
+          this.sidebar_open = false;
+          cx.notify();
+        }))
+    });
     let runtime = (state.host == Some(HostOs::Linux)).then(|| {
       let runs = state
         .launcher
@@ -1887,7 +1970,8 @@ impl Shell {
                 this.dispatch(Msg::SwitchGamePressed, cx);
                 this.empty_package_search(window, cx);
               })),
-          ),
+          )
+          .children(close),
       )
       .children(runtime)
       .child(
@@ -1969,6 +2053,87 @@ impl Shell {
       .child(profiles_heading)
       .child(profiles)
       .child(foot)
+      .test_support()
+      .into_any_element()
+  }
+
+  /// The sidebar collapsed to a [`STRIP_WIDTH`] column for a narrow window:
+  /// a button opening the full sidebar over the list, the game's cover, the
+  /// launch buttons, and at the bottom Switch and Settings, each as its icon.
+  fn render_sidebar_strip(&self, game: &str, cx: &mut Context<Self>) -> AnyElement {
+    let palette = Palette::new(cx);
+    let cover = self.state.picker.covers.get(game).map(PathBuf::as_path);
+    let expand = Button::new("expand-sidebar")
+      .icon(IconName::PanelLeftOpen)
+      .small()
+      .tooltip(text::show_sidebar())
+      .accessibility_label(text::show_sidebar())
+      .on_click(cx.listener(|this, _, _, cx| {
+        this.sidebar_open = true;
+        cx.notify();
+      }));
+    let can_launch = self.state.can_launch();
+    let launch = |id: &'static str, label: String, mode: LaunchMode| {
+      Button::new(id)
+        .icon(IconName::Play)
+        .tooltip(label.clone())
+        .accessibility_label(label)
+        .disabled(!can_launch)
+        .on_click(cx.listener(move |this, _, _, cx| {
+          this.dispatch(Msg::LaunchPressed(mode), cx);
+        }))
+    };
+    let switch = Button::new("strip-switch-game")
+      .icon(IconName::ChevronsUpDown)
+      .small()
+      .tooltip(text::switch_game())
+      .accessibility_label(text::switch_game())
+      .on_click(cx.listener(|this, _, window, cx| {
+        this.dispatch(Msg::SwitchGamePressed, cx);
+        this.empty_package_search(window, cx);
+      }));
+    let settings = Button::new("strip-settings")
+      .icon(IconName::Settings)
+      .small()
+      .tooltip(text::settings())
+      .accessibility_label(text::settings())
+      .on_click(send(&cx.weak_entity(), Msg::SettingsPressed));
+
+    v_flex()
+      .id("sidebar-strip")
+      .flex_none()
+      .w(spec(STRIP_WIDTH))
+      .h_full()
+      .items_center()
+      .gap_3()
+      .py_3()
+      .bg(palette.panel)
+      .border_r_1()
+      .border_color(palette.border)
+      .child(expand)
+      .child(game_cover(
+        &self.game_name(game),
+        cover,
+        STRIP_COVER_WIDTH,
+        STRIP_COVER_HEIGHT,
+        cx,
+      ))
+      .child(
+        launch(
+          "strip-launch-modded",
+          text::launch_modded(),
+          LaunchMode::Modded,
+        )
+        .primary(),
+      )
+      .child(launch(
+        "strip-launch-vanilla",
+        text::launch_vanilla(),
+        LaunchMode::Vanilla,
+      ))
+      .child(div().flex_1())
+      .child(switch)
+      .child(settings)
       .test_support()
       .into_any_element()
   }
@@ -3001,13 +3166,13 @@ const ICON_RADIUS: f32 = 6.0;
 /// window.
 const LIST_WIDTH: f32 = 760.0;
 /// A cover in the picker's list, in the covers' 3:4 shape.
-const LIST_COVER_WIDTH: f32 = 45.0;
-const LIST_COVER_HEIGHT: f32 = 60.0;
+const LIST_COVER_WIDTH: f32 = 90.0;
+const LIST_COVER_HEIGHT: f32 = 120.0;
 /// Tall enough for a [`LIST_COVER_HEIGHT`] cover, with a [`ROW_GAP`].
-const GAME_ROW_HEIGHT: f32 = 76.0;
+const GAME_ROW_HEIGHT: f32 = 136.0;
 /// A cover in the picker's grid, in the covers' 3:4 shape.
-const GRID_COVER_WIDTH: f32 = 120.0;
-const GRID_COVER_HEIGHT: f32 = 160.0;
+const GRID_COVER_WIDTH: f32 = 150.0;
+const GRID_COVER_HEIGHT: f32 = 200.0;
 /// The space around a cover inside its grid tile, so hovering paints a
 /// margin around it.
 const GRID_TILE_PADDING: f32 = 6.0;
@@ -3029,6 +3194,15 @@ const SETTINGS_MAX_WIDTH: f32 = 760.0;
 /// Wide enough for a few launch arguments.
 const SETTINGS_INPUT_WIDTH: f32 = 280.0;
 const SIDEBAR_WIDTH: f32 = 248.0;
+/// The sidebar collapsed in a narrow window, wide enough for an icon button.
+const STRIP_WIDTH: f32 = 56.0;
+/// The game's cover in the collapsed sidebar, in the covers' 3:4 shape.
+const STRIP_COVER_WIDTH: f32 = 36.0;
+const STRIP_COVER_HEIGHT: f32 = 48.0;
+/// The narrowest main column beside the full sidebar. Under it the sidebar
+/// collapses to a [`STRIP_WIDTH`] strip. Room for the view switch and the
+/// search box on the toolbar's first row, which English fills at about 390.
+const MAIN_MIN_WIDTH: f32 = 400.0;
 const GAME_NAME_SIZE: f32 = 22.0;
 const PROFILE_DOT_SIZE: f32 = 7.0;
 /// Tall enough for a small input or button, so the bar is one height on both
@@ -3048,6 +3222,10 @@ const MAIN_PADDING: f32 = 16.0;
 /// names. English needs about 950; the rest leaves room for longer
 /// translations.
 const TOOLBAR_FULL_WIDTH: f32 = 1040.0;
+/// How wide the main column must be for the compact toolbar to sit on one
+/// row; under it the Filter menu and the actions after it take a second
+/// row. English needs about 790 on Thunderstore's view.
+const TOOLBAR_ONE_ROW_WIDTH: f32 = 840.0;
 /// Details' slot in the toolbar when it shows only its icon.
 const DETAILS_ICON_WIDTH: f32 = 32.0;
 /// How much of the width beside the sidebar the detail pane starts with.
@@ -3063,6 +3241,17 @@ const DETAILS_NAME_SIZE: f32 = 20.0;
 const PANE_RADIUS: f32 = 8.0;
 /// Wide enough for the longest label of the detail pane's facts.
 const FACT_LABEL_WIDTH: f32 = 96.0;
+
+/// What fits in a game's main column at the window's width.
+#[derive(Clone, Copy)]
+struct Fit {
+  /// The toolbar's buttons show only their icons.
+  compact: bool,
+  /// The toolbar takes two rows.
+  two_rows: bool,
+  /// The list and the detail pane fit side by side at their narrowest.
+  pane: bool,
+}
 
 /// Whether the readme shown is `full_name`'s.
 fn is_selected(readme: Option<&Readme>, full_name: &str) -> bool {
@@ -3347,6 +3536,7 @@ impl Render for Shell {
     }
 
     self.sync_modal(window, cx);
+    self.sidebar_open &= matches!(self.state.screen, Screen::Game(_));
 
     let screen = match self.state.screen.clone() {
       Screen::Starting => v_flex()
