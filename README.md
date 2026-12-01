@@ -49,6 +49,7 @@ The **In this profile** tab lists the mods in the open profile.
 - **Update** a mod from its row when a newer version is out, or update every mod at once with **Update all** above the list.
 - **Uninstall** a mod by clicking it and pressing **Uninstall** in the details panel.
 - **Stay on an older version** by pressing **Choose version** in the details panel. Rivet pins that version and leaves it alone when you update everything. Press **Unpin** to follow new versions again.
+- **Install a mod from a zip**, such as your own build or a mod that isn't on Thunderstore, with **Install from zip…** above the list. The zip needs a Thunderstore `manifest.json`. Rivet installs the mods it needs from Thunderstore first, tells you about any Thunderstore doesn't have, and tags the mod **Local**. Updates leave a local mod alone, and other mods that need one of the same name use yours.
 
 When other mods need the one you're turning off or uninstalling, Rivet asks whether to change only that mod or those other mods too.
 

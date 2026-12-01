@@ -548,9 +548,10 @@ fn lock(dialog: Dialog) -> Dialog {
     .overlay_closable(false)
 }
 
-/// The modal asking to confirm an install: the version to install, the
-/// package, what comes with it, and any dependencies the index lacks, which
-/// keep it from going ahead.
+/// The modal asking to confirm an install: the version to install, or for a
+/// mod from a zip the zip it comes from, the package, what comes with it,
+/// and any dependencies the index lacks, which keep it from going ahead
+/// unless it comes from a zip.
 fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App) -> Dialog {
   move |dialog, _, cx| {
     let confirmation = shell
@@ -560,22 +561,31 @@ fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App
       return dialog;
     };
     let palette = Palette::new(cx);
-    let version = v_flex()
-      .gap_1()
-      .child(
-        h_flex()
-          .gap_2()
-          .items_center()
-          .child(text::version())
-          .child(version_menu(&shell, &confirmation)),
-      )
-      .child(
-        div()
-          .text_small()
-          .text_color(palette.muted_text)
-          .child(text::pin_hint()),
-      )
-      .into_any_element();
+    let version = match &confirmation.local {
+      Some(local) => div()
+        .id("install-local-from")
+        .text_small()
+        .text_color(palette.muted_text)
+        .child(text::local_mod_from(&local.zip))
+        .test_support()
+        .into_any_element(),
+      None => v_flex()
+        .gap_1()
+        .child(
+          h_flex()
+            .gap_2()
+            .items_center()
+            .child(text::version())
+            .child(version_menu(&shell, &confirmation)),
+        )
+        .child(
+          div()
+            .text_small()
+            .text_color(palette.muted_text)
+            .child(text::pin_hint()),
+        )
+        .into_any_element(),
+    };
     let dependencies = confirmation.dependencies.iter().map(|package| {
       div()
         .pl_3()
@@ -588,8 +598,13 @@ fn installing(shell: WeakEntity<Shell>) -> impl Fn(Dialog, &mut Window, &mut App
       text::with_dependencies()
     };
     let can_confirm = confirmation.can_confirm();
-    let missing = (!can_confirm).then(|| {
-      failure(palette, text::missing_dependencies(&confirmation.missing)).into_any_element()
+    let missing = (!confirmation.missing.is_empty()).then(|| {
+      let told = match confirmation.local {
+        Some(_) => text::local_missing(&confirmation.missing),
+        None => text::missing_dependencies(&confirmation.missing),
+      };
+
+      failure(palette, told).into_any_element()
     });
     let frame = Frame {
       title: text::confirm_install(&confirmation.package),
@@ -1044,6 +1059,7 @@ mod tests {
       missing: vec![],
       versions: vec!["1.0.0".to_string()],
       chosen: None,
+      local: None,
     });
 
     state

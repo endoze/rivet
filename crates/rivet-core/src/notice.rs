@@ -90,6 +90,9 @@ pub enum Notice {
   },
   /// A file to import could not be read, so nothing was imported.
   ImportUnread(ReadFailure),
+  /// A zip chosen to install a package from could not be read as one, with
+  /// why, so nothing was installed.
+  ZipRefused { zip: PathBuf, reason: String },
   /// A profile export opened from outside Rivet was not imported, since no
   /// game that takes imports is open. A shared profile names no game.
   ImportNeedsGame(PathBuf),
@@ -191,6 +194,7 @@ impl Notice {
       | Notice::ProfileChangeFailed { .. }
       | Notice::LaunchFailed { .. }
       | Notice::ExportFailed { .. }
+      | Notice::ZipRefused { .. }
       | Notice::ImportUnread(_)
       | Notice::UnpinFailed { .. }
       | Notice::R2modmanUnread { .. }

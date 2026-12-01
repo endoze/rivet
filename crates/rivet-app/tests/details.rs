@@ -458,6 +458,7 @@ fn installed(full_name: &str) -> (String, InstalledPackage) {
       dependencies: vec![],
       installed_at: 0,
       pinned: false,
+      local: false,
     },
   )
 }

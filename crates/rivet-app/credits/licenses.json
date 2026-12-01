@@ -3071,7 +3071,7 @@
     "crates": [
       {
         "name": "thunderstore-engine",
-        "version": "0.5.0",
+        "version": "0.5.2",
         "repository": "https://github.com/endoze/thunderstore-engine"
       }
     ]

@@ -8,6 +8,7 @@ pub mod install;
 pub mod install_link;
 pub mod launch;
 pub mod loader_files;
+pub mod local;
 pub mod manage;
 pub mod notice;
 pub mod picker;
@@ -266,6 +267,15 @@ pub enum Msg {
   },
   /// Install was pressed on a package, by `Owner-Name`.
   InstallPressed(String),
+  /// Install from zip was pressed.
+  InstallZipPressed,
+  /// The zip dialog closed, with `None` if it was cancelled.
+  ZipChosen(Option<PathBuf>),
+  /// The package in `zip` was read, or why the zip is not one.
+  ZipRead {
+    zip: PathBuf,
+    read: Result<local::LocalPackage, String>,
+  },
   /// A version was chosen for the install waiting to be confirmed, or `None`
   /// for the latest.
   VersionChosen(Option<String>),
@@ -563,6 +573,9 @@ pub enum Effect {
   /// Ask the user for a profile export to import. Needs the window, so the
   /// shell runs it. Answered with [`Msg::ImportFileChosen`].
   ChooseImportFile,
+  /// Ask the user for a zip holding a package to install. Needs the window,
+  /// so the shell runs it. Answered with [`Msg::ZipChosen`].
+  ChooseZip,
   /// Put this text on the clipboard. Needs the platform's clipboard, which
   /// the shell holds. Not answered.
   CopyToClipboard(String),
@@ -610,6 +623,12 @@ pub enum Command {
   /// Answered with any number of [`Msg::OperationProgress`], then
   /// [`Msg::OperationFinished`].
   Install(Install),
+  /// Read the package a zip holds, changing nothing. Answered with
+  /// [`Msg::ZipRead`].
+  ReadZip(PathBuf),
+  /// Answered with any number of [`Msg::OperationProgress`], then
+  /// [`Msg::OperationFinished`].
+  InstallLocal(local::InstallLocal),
   /// Answered with any number of [`Msg::OperationProgress`], then
   /// [`Msg::OperationFinished`].
   Update(Update),
@@ -818,6 +837,9 @@ fn apply(state: &mut State, msg: Msg) -> Vec<Effect> {
       installed,
     } => install::profile_opened(state, game, profile, installed),
     Msg::InstallPressed(package) => install::install_pressed(state, package),
+    Msg::InstallZipPressed => local::zip_pressed(state),
+    Msg::ZipChosen(zip) => local::zip_chosen(zip),
+    Msg::ZipRead { zip, read } => local::zip_read(state, zip, read),
     Msg::VersionChosen(version) => install::version_chosen(state, version),
     Msg::InstallConfirmed => install::install_confirmed(state),
     Msg::InstallDismissed => {
@@ -1345,6 +1367,7 @@ pub(crate) fn test_installed(packages: &[(&str, &str)]) -> Installed {
           dependencies: Vec::new(),
           installed_at: 0,
           pinned: false,
+          local: false,
         },
       )
     })

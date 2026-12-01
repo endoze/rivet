@@ -5,6 +5,7 @@
 use crate::install::{
   Action, FailedPackage, Install, Operation, OperationStatus, Outcome, ProfileStatus, Progress,
 };
+use crate::local::InstallLocal;
 use crate::manage::{SetEnabled, Uninstall};
 use crate::notice::Notice;
 use crate::portability::Import;
@@ -49,6 +50,7 @@ pub enum Work {
   Uninstall(Uninstall),
   SetEnabled(SetEnabled),
   Import(Import),
+  InstallLocal(InstallLocal),
 }
 
 impl Work {
@@ -59,6 +61,7 @@ impl Work {
       Work::Uninstall(uninstall) => Command::Uninstall(uninstall),
       Work::SetEnabled(set) => Command::SetEnabled(set),
       Work::Import(import) => Command::Import(import),
+      Work::InstallLocal(install) => Command::InstallLocal(install),
     }
   }
 }

@@ -3,6 +3,7 @@
 //! profile.
 
 use crate::browse::Index;
+use crate::local::{self, LocalPackage};
 use crate::pins;
 use crate::queue::{self, Work};
 use crate::{Command, Effect, State};
@@ -30,6 +31,9 @@ pub struct InstalledPackage {
   /// The user chose this version, so updates leave it alone. See
   /// [`crate::pins`].
   pub pinned: bool,
+  /// It was installed from a zip on disk, so updates leave it alone and it
+  /// meets any dependency on its name. See [`crate::local`].
+  pub local: bool,
 }
 
 impl InstalledPackage {
@@ -46,6 +50,7 @@ impl InstalledPackage {
   ///   dependencies: vec![],
   ///   installed_at: 0,
   ///   pinned: false,
+  ///   local: false,
   /// };
   ///
   /// assert_eq!(package.name("Owner-Mod"), "Mod");
@@ -113,12 +118,17 @@ pub struct Confirmation {
   /// The version the user chose, which the install pins, or `None` for the
   /// latest, which leaves the package unpinned.
   pub chosen: Option<String>,
+  /// The zip the package comes from, for a local package, or `None` for a
+  /// package from the index.
+  pub local: Option<LocalPackage>,
 }
 
 impl Confirmation {
-  /// Whether the install can go ahead.
+  /// Whether the install can go ahead. A local package installs without the
+  /// dependencies the index lacks, since its author may not have published
+  /// them yet.
   pub fn can_confirm(&self) -> bool {
-    self.missing.is_empty()
+    self.local.is_some() || self.missing.is_empty()
   }
 }
 
@@ -364,9 +374,10 @@ pub(crate) fn version_chosen(state: &mut State, version: Option<String>) -> Vec<
     return Vec::new();
   };
 
-  if version
-    .as_ref()
-    .is_some_and(|version| !confirmation.versions.contains(version))
+  if confirmation.local.is_some()
+    || version
+      .as_ref()
+      .is_some_and(|version| !confirmation.versions.contains(version))
   {
     return Vec::new();
   }
@@ -413,22 +424,9 @@ pub(crate) fn plan(
   };
   let resolution = DependencyGraph::new(vec![requested])
     .pins(pins::held(installed, index, &[full_name.to_string()]))
+    .provided(local::names(installed).filter(|name| name != full_name))
     .resolve_report(&index.0);
-  let mut planned: Vec<Planned> = resolution
-    .urls
-    .keys()
-    .filter_map(|file| parse_package_filename(file))
-    .map(|(name, version)| Planned {
-      installed: installed
-        .get(&name)
-        .is_some_and(|package| package.version == version),
-      full_name: name,
-      version,
-    })
-    .collect();
-
-  planned.sort_by(|a, b| a.full_name.cmp(&b.full_name));
-
+  let mut planned = planned(installed, resolution.urls.keys());
   let position = planned
     .iter()
     .position(|planned| planned.full_name == full_name)?;
@@ -440,7 +438,31 @@ pub(crate) fn plan(
     missing: resolution.unresolved,
     versions: index.versions(full_name),
     chosen: chosen.map(str::to_string),
+    local: None,
   })
+}
+
+/// The packages a resolution's archive `files` hold, by name, each marked
+/// installed when the profile holds that version from Thunderstore. A local
+/// package of that version is replaced, so it is not.
+pub(crate) fn planned<'a>(
+  installed: &Installed,
+  files: impl Iterator<Item = &'a String>,
+) -> Vec<Planned> {
+  let mut planned: Vec<Planned> = files
+    .filter_map(|file| parse_package_filename(file))
+    .map(|(name, version)| Planned {
+      installed: installed
+        .get(&name)
+        .is_some_and(|package| !package.local && package.version == version),
+      full_name: name,
+      version,
+    })
+    .collect();
+
+  planned.sort_by(|a, b| a.full_name.cmp(&b.full_name));
+
+  planned
 }
 
 /// Starts the confirmed install, unless something it needs is missing or
@@ -459,7 +481,10 @@ pub(crate) fn install_confirmed(state: &mut State) -> Vec<Effect> {
     return Vec::new();
   };
 
-  queue_install(state, confirmation.package.full_name, confirmation.chosen)
+  match confirmation.local {
+    Some(local) => local::confirmed(state, local),
+    None => queue_install(state, confirmation.package.full_name, confirmation.chosen),
+  }
 }
 
 /// Queues installing `package`, an `Owner-Name`, with everything it needs
@@ -645,6 +670,7 @@ mod tests {
         missing: vec![],
         versions: names(&["2.0.0"]),
         chosen: None,
+        local: None,
       })
     );
   }
@@ -663,6 +689,52 @@ mod tests {
         planned("Owner-Core", "1.0.0", true),
         planned("Owner-Lib", "1.1.0", false),
       ])
+    );
+  }
+
+  #[test]
+  fn a_dependency_a_local_package_meets_is_left_out_of_the_install() {
+    let (mut state, _) = opened("valheim");
+    let mut packages = installed(&[("Owner-Lib", "0.1.0")]);
+
+    packages.get_mut("Owner-Lib").unwrap().local = true;
+    update(
+      &mut state,
+      Msg::CachedIndexRead {
+        community: "valheim".to_string(),
+        index: Ok(Some(index())),
+      },
+    );
+    update(&mut state, profile_opened("valheim", Ok(packages)));
+    press(&mut state, "Owner-Pack");
+
+    assert_eq!(
+      state
+        .confirmation
+        .map(|confirmation| (confirmation.dependencies, confirmation.missing)),
+      Some((vec![], vec![]))
+    );
+  }
+
+  #[test]
+  fn a_local_package_at_the_listed_version_is_not_already_installed() {
+    let (mut state, _) = opened("valheim");
+    let mut packages = installed(&[("Owner-Core", "1.0.0")]);
+
+    packages.get_mut("Owner-Core").unwrap().local = true;
+    update(
+      &mut state,
+      Msg::CachedIndexRead {
+        community: "valheim".to_string(),
+        index: Ok(Some(index())),
+      },
+    );
+    update(&mut state, profile_opened("valheim", Ok(packages)));
+    press(&mut state, "Owner-Core");
+
+    assert_eq!(
+      state.confirmation.map(|confirmation| confirmation.package),
+      Some(planned("Owner-Core", "1.0.0", false))
     );
   }
 

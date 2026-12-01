@@ -705,6 +705,108 @@ fn the_profile_s_sort_button_names_and_changes_its_sort(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
+fn install_from_zip_in_the_profile_s_toolbar_asks_for_a_zip(cx: &mut TestAppContext) {
+  cx.update(gpui_kit::init);
+
+  let (commands, _sent) = unbounded::<Command>();
+  let (answers, inbox) = unbounded::<Msg>();
+  let (window, _) = cx.update(|cx| {
+    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
+    })
+    .expect("open test window")
+  });
+
+  for msg in [
+    Msg::SettingsLoaded(Ok(valheim_settings())),
+    Msg::CachedIndexRead {
+      community: "valheim".to_string(),
+      index: Ok(Some(mock_index())),
+    },
+    Msg::ProfileOpened {
+      game: "valheim".to_string(),
+      profile: DEFAULT_PROFILE.to_string(),
+      installed: Ok(Installed::new()),
+    },
+  ] {
+    answers.unbounded_send(msg).unwrap();
+  }
+
+  cx.run_until_parked();
+  cx.update_window(window, |_, window, cx| {
+    window.render_frame(cx);
+    window.click("tab-installed", cx);
+    window.render_frame(cx);
+    window.within("toolbar").click("install-zip", cx);
+  })
+  .unwrap();
+
+  assert!(
+    cx.did_prompt_for_paths(),
+    "install from zip asked for no zip"
+  );
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_keeps_every_toolbar_button_inside_the_toolbar(cx: &mut TestAppContext) {
+  cx.update(gpui_kit::init);
+
+  let (commands, _sent) = unbounded::<Command>();
+  let (answers, inbox) = unbounded::<Msg>();
+  let (window, _) = cx.update(|cx| {
+    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
+      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
+    })
+    .expect("open test window")
+  });
+
+  for msg in [
+    Msg::SettingsLoaded(Ok(valheim_settings())),
+    Msg::CachedIndexRead {
+      community: "valheim".to_string(),
+      index: Ok(Some(mock_index())),
+    },
+    Msg::ProfileOpened {
+      game: "valheim".to_string(),
+      profile: DEFAULT_PROFILE.to_string(),
+      installed: Ok(Installed::new()),
+    },
+  ] {
+    answers.unbounded_send(msg).unwrap();
+  }
+
+  cx.run_until_parked();
+  cx.simulate_window_resize(window, rivet_app::theme::MIN_WINDOW_SIZE);
+  cx.update_window(window, |_, window, cx| {
+    window.render_frame(cx);
+    window.click("close-details", cx);
+    window.click("tab-installed", cx);
+    window.render_frame(cx);
+
+    let inside = |ids: &[&str], window: &mut gpui_kit::Window| {
+      let toolbar = window.find("toolbar").bounds();
+
+      for id in ids {
+        let button = window.find(id.to_string()).bounds();
+
+        assert!(
+          button.left() >= toolbar.left() && button.right() <= toolbar.right(),
+          "{id} is cut off: {button:?} in {toolbar:?}"
+        );
+      }
+    };
+
+    inside(&["installed-sort", "install-zip", "open-details"], window);
+
+    window.click("tab-browse", cx);
+    window.render_frame(cx);
+
+    inside(&["browse-sort", "refresh", "open-details"], window);
+  })
+  .unwrap();
+}
+
+#[gpui_kit::test]
 fn the_open_profile_s_menu_turns_every_mod_on_and_off(cx: &mut TestAppContext) {
   cx.update(gpui_kit::init);
 
@@ -1367,6 +1469,7 @@ fn package(full_name: &str, dependencies: &[&str]) -> (String, InstalledPackage)
       dependencies: dependencies.iter().map(|name| name.to_string()).collect(),
       installed_at: 0,
       pinned: false,
+      local: false,
     },
   )
 }

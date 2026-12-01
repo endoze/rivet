@@ -105,6 +105,7 @@ fn main() {
 
       let options = WindowOptions {
         app_id: Some(APP_ID.to_string()),
+        window_min_size: Some(rivet_app::theme::MIN_WINDOW_SIZE),
         ..WindowOptions::default()
       };
 

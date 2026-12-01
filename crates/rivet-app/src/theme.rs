@@ -17,6 +17,11 @@ pub const MONO: &str = "IBM Plex Mono";
 pub const BODY_TEXT_SIZE: f32 = 14.0;
 /// Small text, in pixels: hints, bylines, and the status bar.
 pub const SMALL_TEXT_SIZE: f32 = 13.0;
+/// The smallest window Rivet opens, at the default interface size: the
+/// narrowest a game's toolbar fits with only icons on Install from zip and
+/// Details, in either view. A window size, so it does not scale with the
+/// interface size.
+pub const MIN_WINDOW_SIZE: Size<Pixels> = gpui_kit::size(px(1120.), px(640.));
 /// Monospaced text, in pixels: the Steam launch line and code in a readme.
 const MONO_TEXT_SIZE: f32 = 13.0;
 
