@@ -149,7 +149,7 @@
       },
       {
         "name": "constant_time_eq",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "repository": "https://codeberg.org/cesarb/constant_time_eq"
       },
       {
@@ -174,7 +174,7 @@
       },
       {
         "name": "interprocess",
-        "version": "2.4.8",
+        "version": "2.4.11",
         "repository": "https://github.com/kotauskas/interprocess"
       },
       {
@@ -194,7 +194,7 @@
       },
       {
         "name": "sync_wrapper",
-        "version": "1.0.2",
+        "version": "1.0.3",
         "repository": "https://github.com/Actyx/sync_wrapper"
       }
     ]
@@ -357,7 +357,7 @@
     "crates": [
       {
         "name": "zstd-sys",
-        "version": "2.1.3+zstd.1.5.7",
+        "version": "2.2.0+zstd.1.6.0",
         "repository": "https://github.com/gyscos/zstd-rs"
       }
     ]
@@ -369,17 +369,17 @@
     "crates": [
       {
         "name": "zstd",
-        "version": "0.14.4",
+        "version": "0.14.5",
         "repository": "https://github.com/gyscos/zstd-rs"
       },
       {
         "name": "zstd-safe",
-        "version": "8.3.0",
+        "version": "8.4.0",
         "repository": "https://github.com/gyscos/zstd-rs"
       },
       {
         "name": "zstd-sys",
-        "version": "2.1.3+zstd.1.5.7",
+        "version": "2.2.0+zstd.1.6.0",
         "repository": "https://github.com/gyscos/zstd-rs"
       }
     ]
@@ -798,7 +798,7 @@
       },
       {
         "name": "cc",
-        "version": "1.11.2",
+        "version": "1.13.0",
         "repository": "https://github.com/rust-lang/cc-rs"
       },
       {
@@ -813,7 +813,7 @@
       },
       {
         "name": "find-msvc-tools",
-        "version": "0.1.15",
+        "version": "0.1.17",
         "repository": "https://github.com/rust-lang/cc-rs"
       },
       {
@@ -996,12 +996,12 @@
       },
       {
         "name": "regex",
-        "version": "1.13.1",
+        "version": "1.13.2",
         "repository": "https://github.com/rust-lang/regex"
       },
       {
         "name": "regex-automata",
-        "version": "0.4.18",
+        "version": "0.4.19",
         "repository": "https://github.com/rust-lang/regex"
       },
       {
@@ -1088,7 +1088,7 @@
     "crates": [
       {
         "name": "hyper",
-        "version": "1.12.0",
+        "version": "1.13.1",
         "repository": "https://github.com/hyperium/hyper"
       }
     ]
@@ -1298,7 +1298,7 @@
       },
       {
         "name": "unicode-segmentation",
-        "version": "1.13.3",
+        "version": "1.14.0",
         "repository": "https://github.com/unicode-rs/unicode-segmentation"
       },
       {
@@ -1397,7 +1397,7 @@
     "crates": [
       {
         "name": "which",
-        "version": "8.0.6",
+        "version": "8.0.7",
         "repository": "https://github.com/harryfei/which-rs.git"
       }
     ]
@@ -1422,11 +1422,11 @@
   {
     "id": "MIT",
     "name": "MIT License",
-    "text": "Copyright (c) 2015 steffengy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
+    "text": "Copyright (c) 2015 steffengy\nPortions of `src/link.rs` copyright (c) Microsoft Corporation.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
     "crates": [
       {
         "name": "schannel",
-        "version": "0.1.30",
+        "version": "0.1.31",
         "repository": "https://github.com/steffengy/schannel-rs"
       }
     ]
@@ -1555,12 +1555,12 @@
     "crates": [
       {
         "name": "const-random",
-        "version": "0.1.18",
+        "version": "0.1.20",
         "repository": "https://github.com/tkaitchuck/constrandom"
       },
       {
         "name": "const-random-macro",
-        "version": "0.1.16",
+        "version": "0.1.18",
         "repository": "https://github.com/tkaitchuck/constrandom"
       },
       {
@@ -1575,7 +1575,7 @@
       },
       {
         "name": "hashbrown",
-        "version": "0.17.1",
+        "version": "0.17.2",
         "repository": "https://github.com/rust-lang/hashbrown"
       }
     ]
@@ -1626,7 +1626,7 @@
       },
       {
         "name": "rustls",
-        "version": "0.23.46",
+        "version": "0.23.48",
         "repository": "https://github.com/rustls/rustls"
       },
       {
@@ -1822,7 +1822,7 @@
       },
       {
         "name": "sha2",
-        "version": "0.11.1",
+        "version": "0.11.3",
         "repository": "https://github.com/RustCrypto/hashes"
       }
     ]
@@ -1984,7 +1984,7 @@
     "crates": [
       {
         "name": "h2",
-        "version": "0.4.20",
+        "version": "0.4.21",
         "repository": "https://github.com/hyperium/h2"
       }
     ]
@@ -1996,7 +1996,7 @@
     "crates": [
       {
         "name": "http",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "repository": "https://github.com/hyperium/http"
       }
     ]
@@ -2020,7 +2020,7 @@
     "crates": [
       {
         "name": "signal-hook-registry",
-        "version": "1.4.8",
+        "version": "1.4.9",
         "repository": "https://github.com/vorner/signal-hook"
       }
     ]
@@ -2162,7 +2162,7 @@
     "crates": [
       {
         "name": "ahash",
-        "version": "0.8.12",
+        "version": "0.8.16",
         "repository": "https://github.com/tkaitchuck/ahash"
       }
     ]
@@ -2242,6 +2242,11 @@
       },
       {
         "name": "dirs",
+        "version": "6.0.0",
+        "repository": "https://github.com/soc/dirs-rs"
+      },
+      {
+        "name": "dirs",
         "version": "7.0.0",
         "repository": "https://codeberg.org/dirs/dirs-rs"
       },
@@ -2312,7 +2317,7 @@
     "crates": [
       {
         "name": "block-buffer",
-        "version": "0.12.1",
+        "version": "0.12.2",
         "repository": "https://github.com/RustCrypto/utils"
       }
     ]
@@ -2360,7 +2365,7 @@
     "crates": [
       {
         "name": "getrandom",
-        "version": "0.4.3",
+        "version": "0.4.4",
         "repository": "https://github.com/rust-random/getrandom"
       }
     ]
@@ -2372,7 +2377,7 @@
     "crates": [
       {
         "name": "postcard",
-        "version": "1.1.3",
+        "version": "1.2.0",
         "repository": "https://github.com/jamesmunns/postcard"
       }
     ]
@@ -2679,7 +2684,7 @@
     "crates": [
       {
         "name": "litrs",
-        "version": "1.0.1",
+        "version": "1.1.0",
         "repository": "https://github.com/LukasKalbertodt/litrs"
       }
     ]
@@ -2737,7 +2742,7 @@
       },
       {
         "name": "cpufeatures",
-        "version": "0.3.1",
+        "version": "0.3.2",
         "repository": "https://github.com/RustCrypto/utils"
       }
     ]
@@ -2884,7 +2889,7 @@
       },
       {
         "name": "hybrid-array",
-        "version": "0.4.15",
+        "version": "0.4.16",
         "repository": "https://github.com/RustCrypto/hybrid-array"
       }
     ]
@@ -2920,7 +2925,7 @@
     "crates": [
       {
         "name": "calloop-wayland-source",
-        "version": "0.4.1",
+        "version": "0.4.2",
         "repository": "https://github.com/smithay/calloop-wayland-source"
       }
     ]
@@ -2966,7 +2971,7 @@
     "crates": [
       {
         "name": "hyper-util",
-        "version": "0.1.21",
+        "version": "0.1.22",
         "repository": "https://github.com/hyperium/hyper-util"
       }
     ]
@@ -3024,7 +3029,7 @@
       },
       {
         "name": "zbus",
-        "version": "6.3.0",
+        "version": "6.6.0",
         "repository": "https://github.com/z-galaxy/zbus/"
       },
       {
@@ -3034,7 +3039,7 @@
       },
       {
         "name": "zbus_macros",
-        "version": "6.3.0",
+        "version": "6.6.0",
         "repository": "https://github.com/z-galaxy/zbus/"
       },
       {
@@ -3044,7 +3049,7 @@
       },
       {
         "name": "zbus_utils",
-        "version": "6.1.0",
+        "version": "6.2.0",
         "repository": "https://github.com/z-galaxy/zbus/"
       },
       {
@@ -3071,7 +3076,7 @@
     "crates": [
       {
         "name": "thunderstore-engine",
-        "version": "0.5.3",
+        "version": "0.5.4",
         "repository": "https://github.com/endoze/thunderstore-engine"
       }
     ]
@@ -3083,7 +3088,7 @@
     "crates": [
       {
         "name": "ctutils",
-        "version": "0.4.8",
+        "version": "0.4.9",
         "repository": "https://github.com/RustCrypto/utils"
       }
     ]
@@ -3107,7 +3112,7 @@
     "crates": [
       {
         "name": "zcheapstr",
-        "version": "1.2.0",
+        "version": "1.4.0",
         "repository": "https://github.com/z-galaxy/zcheapstr/"
       }
     ]
@@ -3119,7 +3124,7 @@
     "crates": [
       {
         "name": "zruntime",
-        "version": "0.2.3",
+        "version": "0.2.4",
         "repository": "https://github.com/z-galaxy/zruntime"
       }
     ]
@@ -3136,7 +3141,7 @@
       },
       {
         "name": "anstyle",
-        "version": "1.0.14",
+        "version": "1.0.15",
         "repository": "https://github.com/rust-cli/anstyle.git"
       },
       {
@@ -3156,7 +3161,7 @@
       },
       {
         "name": "toml",
-        "version": "1.2.1+spec-1.1.0",
+        "version": "1.2.3+spec-1.1.0",
         "repository": "https://github.com/toml-rs/toml"
       },
       {
@@ -3176,12 +3181,12 @@
       },
       {
         "name": "toml_edit",
-        "version": "0.25.19+spec-1.1.0",
+        "version": "0.25.21+spec-1.1.0",
         "repository": "https://github.com/toml-rs/toml"
       },
       {
         "name": "toml_parser",
-        "version": "1.1.5+spec-1.1.0",
+        "version": "1.1.7+spec-1.1.0",
         "repository": "https://github.com/toml-rs/toml"
       },
       {
@@ -3256,7 +3261,7 @@
     "crates": [
       {
         "name": "arrayvec",
-        "version": "0.7.8",
+        "version": "0.7.9",
         "repository": "https://github.com/bluss/arrayvec"
       }
     ]
@@ -3280,7 +3285,7 @@
     "crates": [
       {
         "name": "ipnet",
-        "version": "2.12.2",
+        "version": "2.12.3",
         "repository": "https://github.com/krisprice/ipnet"
       }
     ]
@@ -3346,7 +3351,7 @@
     "crates": [
       {
         "name": "rand",
-        "version": "0.10.4",
+        "version": "0.10.5",
         "repository": "https://github.com/rust-random/rand"
       },
       {
@@ -3417,7 +3422,7 @@
     "crates": [
       {
         "name": "rangemap",
-        "version": "1.8.0",
+        "version": "1.9.0",
         "repository": "https://github.com/jeffparsons/rangemap"
       }
     ]
@@ -3509,12 +3514,12 @@
     "crates": [
       {
         "name": "zerocopy",
-        "version": "0.8.63",
+        "version": "0.8.66",
         "repository": "https://github.com/google/zerocopy"
       },
       {
         "name": "zerocopy-derive",
-        "version": "0.8.63",
+        "version": "0.8.66",
         "repository": "https://github.com/google/zerocopy"
       }
     ]
@@ -3637,7 +3642,7 @@
     "crates": [
       {
         "name": "crc32fast",
-        "version": "1.5.5",
+        "version": "1.5.6",
         "repository": "https://github.com/srijs/rust-crc32fast"
       }
     ]
@@ -3832,7 +3837,7 @@
     "crates": [
       {
         "name": "xcursor",
-        "version": "0.3.11",
+        "version": "0.3.12",
         "repository": "https://github.com/esposm03/xcursor-rs"
       }
     ]
@@ -3882,6 +3887,18 @@
         "name": "rust-i18n",
         "version": "4.2.4",
         "repository": "https://github.com/longbridge/rust-i18n"
+      }
+    ]
+  },
+  {
+    "id": "MIT",
+    "name": "MIT License",
+    "text": "MIT License\n\nCopyright (c) 2021 Riey\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "crates": [
+      {
+        "name": "fontconfig-parser",
+        "version": "0.5.9",
+        "repository": "https://github.com/Riey/fontconfig-parser"
       }
     ]
   },
@@ -4199,7 +4216,7 @@
       },
       {
         "name": "mac-notification-sys",
-        "version": "0.6.15",
+        "version": "0.6.16",
         "repository": "https://github.com/h4llow3En/mac-notification-sys"
       },
       {
@@ -4324,7 +4341,7 @@
       },
       {
         "name": "pathfinder_simd",
-        "version": "0.5.6",
+        "version": "0.5.7",
         "repository": "https://github.com/servo/pathfinder"
       },
       {
@@ -4344,7 +4361,7 @@
       },
       {
         "name": "r-efi",
-        "version": "6.0.0",
+        "version": "7.2.0",
         "repository": "https://github.com/r-efi/r-efi"
       },
       {
@@ -4454,6 +4471,11 @@
       },
       {
         "name": "windows-link",
+        "version": "0.101.0",
+        "repository": "https://github.com/microsoft/windows-rs"
+      },
+      {
+        "name": "windows-link",
         "version": "0.2.1",
         "repository": "https://github.com/microsoft/windows-rs"
       },
@@ -4500,6 +4522,11 @@
       {
         "name": "windows-strings",
         "version": "0.5.1",
+        "repository": "https://github.com/microsoft/windows-rs"
+      },
+      {
+        "name": "windows-sys",
+        "version": "0.101.0",
         "repository": "https://github.com/microsoft/windows-rs"
       },
       {
@@ -4732,7 +4759,7 @@
     "crates": [
       {
         "name": "zune-core",
-        "version": "0.5.3",
+        "version": "0.5.4",
         "repository": "https://github.com/etemesi254/zune-image"
       },
       {
@@ -4745,7 +4772,7 @@
   {
     "id": "MIT",
     "name": "MIT License",
-    "text": "MIT License\n\nCopyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln\n\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "text": "MIT License\n\nCopyright 2013-2014 RAD Game Tools and Valve Software\nCopyright 2010-2014 Rich Geldreich and Tenacious Software LLC\nCopyright (c) 2017 Frommi\nCopyright (c) 2017-2024 oyvindln\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
     "crates": [
       {
         "name": "miniz_oxide",
@@ -4776,7 +4803,7 @@
       },
       {
         "name": "image-webp",
-        "version": "0.2.4",
+        "version": "0.2.5",
         "repository": "https://github.com/image-rs/image-webp"
       }
     ]
@@ -4852,18 +4879,6 @@
   {
     "id": "MIT",
     "name": "MIT License",
-    "text": "MIT License\r\n\r\nCopyright (c) 2021 Riey\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\r\n",
-    "crates": [
-      {
-        "name": "fontconfig-parser",
-        "version": "0.5.8",
-        "repository": "https://github.com/Riey/fontconfig-parser"
-      }
-    ]
-  },
-  {
-    "id": "MIT",
-    "name": "MIT License",
     "text": "MIT License\r\n\r\nCopyright (c) 2021 Scallop Ye\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.",
     "crates": [
       {
@@ -4885,7 +4900,7 @@
       },
       {
         "name": "rustc-hash",
-        "version": "2.1.3",
+        "version": "2.1.4",
         "repository": "https://github.com/rust-lang/rustc-hash"
       }
     ]
@@ -4902,7 +4917,7 @@
       },
       {
         "name": "anyhow",
-        "version": "1.0.104",
+        "version": "1.0.105",
         "repository": "https://github.com/dtolnay/anyhow"
       },
       {
@@ -4917,7 +4932,7 @@
       },
       {
         "name": "async-fs",
-        "version": "2.2.0",
+        "version": "2.3.0",
         "repository": "https://github.com/smol-rs/async-fs"
       },
       {
@@ -4937,17 +4952,17 @@
       },
       {
         "name": "async-process",
-        "version": "2.5.0",
+        "version": "2.6.0",
         "repository": "https://github.com/smol-rs/async-process"
       },
       {
         "name": "async-signal",
-        "version": "0.2.14",
+        "version": "0.2.15",
         "repository": "https://github.com/smol-rs/async-signal"
       },
       {
         "name": "async-task",
-        "version": "4.7.1",
+        "version": "4.8.0",
         "repository": "https://github.com/smol-rs/async-task"
       },
       {
@@ -5017,7 +5032,7 @@
       },
       {
         "name": "futures-lite",
-        "version": "2.6.1",
+        "version": "2.7.0",
         "repository": "https://github.com/smol-rs/futures-lite"
       },
       {
@@ -5072,12 +5087,12 @@
       },
       {
         "name": "pin-project",
-        "version": "1.1.13",
+        "version": "1.2.0",
         "repository": "https://github.com/taiki-e/pin-project"
       },
       {
         "name": "pin-project-internal",
-        "version": "1.1.13",
+        "version": "1.2.0",
         "repository": "https://github.com/taiki-e/pin-project"
       },
       {
@@ -5092,7 +5107,7 @@
       },
       {
         "name": "polling",
-        "version": "3.11.0",
+        "version": "3.12.0",
         "repository": "https://github.com/smol-rs/polling"
       },
       {
@@ -5152,7 +5167,7 @@
       },
       {
         "name": "serde",
-        "version": "1.0.229",
+        "version": "1.0.230",
         "repository": "https://github.com/serde-rs/serde"
       },
       {
@@ -5167,12 +5182,12 @@
       },
       {
         "name": "serde_core",
-        "version": "1.0.229",
+        "version": "1.0.230",
         "repository": "https://github.com/serde-rs/serde"
       },
       {
         "name": "serde_derive",
-        "version": "1.0.229",
+        "version": "1.0.230",
         "repository": "https://github.com/serde-rs/serde"
       },
       {
@@ -5182,7 +5197,7 @@
       },
       {
         "name": "serde_json",
-        "version": "1.0.154",
+        "version": "1.0.157",
         "repository": "https://github.com/serde-rs/json"
       },
       {
@@ -5192,7 +5207,7 @@
       },
       {
         "name": "simd_cesu8",
-        "version": "1.2.0",
+        "version": "1.2.1",
         "repository": "https://github.com/seancroach/simd_cesu8"
       },
       {
@@ -5443,7 +5458,7 @@
     "crates": [
       {
         "name": "android_system_properties",
-        "version": "0.1.6",
+        "version": "0.1.7",
         "repository": "https://github.com/nical/android_system_properties"
       }
     ]
@@ -5472,7 +5487,7 @@
     "crates": [
       {
         "name": "zip",
-        "version": "9.7.0",
+        "version": "9.9.0",
         "repository": "https://github.com/zip-rs/zip2"
       }
     ]
@@ -5584,7 +5599,7 @@
       },
       {
         "name": "byteorder",
-        "version": "1.5.0",
+        "version": "1.5.1",
         "repository": "https://github.com/BurntSushi/byteorder"
       },
       {
@@ -5599,22 +5614,22 @@
       },
       {
         "name": "globset",
-        "version": "0.4.21",
+        "version": "0.4.22",
         "repository": "https://github.com/BurntSushi/ripgrep/tree/master/crates/globset"
       },
       {
         "name": "ignore",
-        "version": "0.4.34",
+        "version": "0.4.35",
         "repository": "https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore"
       },
       {
         "name": "memchr",
-        "version": "2.8.3",
+        "version": "2.8.4",
         "repository": "https://github.com/BurntSushi/memchr"
       },
       {
         "name": "walkdir",
-        "version": "2.5.0",
+        "version": "2.5.1",
         "repository": "https://github.com/BurntSushi/walkdir"
       }
     ]
@@ -5650,7 +5665,7 @@
     "crates": [
       {
         "name": "combine",
-        "version": "4.6.9",
+        "version": "4.6.10",
         "repository": "https://github.com/Marwes/combine"
       }
     ]
@@ -5911,7 +5926,7 @@
     "crates": [
       {
         "name": "bstr",
-        "version": "1.13.1",
+        "version": "1.14.0",
         "repository": "https://github.com/BurntSushi/bstr"
       }
     ]
@@ -6078,7 +6093,7 @@
     "crates": [
       {
         "name": "yeslogic-fontconfig-sys",
-        "version": "6.0.1",
+        "version": "6.0.2",
         "repository": "https://github.com/yeslogic/fontconfig-rs"
       }
     ]
@@ -6344,7 +6359,7 @@
     "crates": [
       {
         "name": "zlib-rs",
-        "version": "0.6.8",
+        "version": "0.6.9",
         "repository": "https://github.com/trifectatechfoundation/zlib-rs"
       }
     ]
@@ -6380,7 +6395,7 @@
     "crates": [
       {
         "name": "libbz2-rs-sys",
-        "version": "0.2.6",
+        "version": "0.2.7",
         "repository": "https://github.com/trifectatechfoundation/libbzip2-rs"
       }
     ]
