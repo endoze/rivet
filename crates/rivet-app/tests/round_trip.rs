@@ -1,11 +1,11 @@
+mod support;
+
 use futures::channel::mpsc::unbounded;
 use gpui_kit::component::{ActiveTheme as _, ThemeMode, WindowExt as _};
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
-  AnyWindowHandle, AppContext as _, Role, TestAppContext, VisualTestContext, Window, WindowOptions,
-  px,
+  AnyWindowHandle, AppContext as _, Role, TestAppContext, VisualTestContext, Window, px,
 };
-use rivet_app::Shell;
 use rivet_core::browse::{Fetch, Index, Refresh};
 use rivet_core::install::{DEFAULT_PROFILE, Installed, InstalledPackage, Outcome, Progress, Stage};
 use rivet_core::install_link::Claim;
@@ -15,6 +15,7 @@ use rivet_core::readme::{self, Request};
 use rivet_core::settings::{Appearance, GameSettings, RuntimeChoice, Settings, ThemeFamily};
 use rivet_core::{Command, Msg, Screen, State};
 use std::path::PathBuf;
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 use thunderstore_engine::models::{Package, PackageIndex};
 use thunderstore_engine::profile::launch::{HostOs, Runtime};
@@ -47,12 +48,7 @@ fn the_package_list_shows_its_rows_and_refreshes_on_demand(cx: &mut TestAppConte
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   assert_eq!(sent.try_recv().ok(), Some(Command::LoadSettings));
 
@@ -158,12 +154,7 @@ fn searching_sorting_and_clearing_the_package_list(cx: &mut TestAppContext) {
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -270,12 +261,7 @@ fn the_toolbar_switches_views_without_moving_the_list(cx: &mut TestAppContext) {
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -380,12 +366,7 @@ fn clicking_a_profile_from_find_mods_shows_its_mods(cx: &mut TestAppContext) {
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -470,12 +451,7 @@ fn the_filter_menu_filters_both_views_by_category(cx: &mut TestAppContext) {
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -575,12 +551,7 @@ fn each_view_s_sort_sits_right_after_filter_and_details_stays_at_the_far_end(
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -648,12 +619,7 @@ fn the_profile_s_sort_button_names_and_changes_its_sort(cx: &mut TestAppContext)
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -710,12 +676,7 @@ fn install_from_zip_in_the_profile_s_toolbar_asks_for_a_zip(cx: &mut TestAppCont
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -753,12 +714,7 @@ fn a_narrow_window_keeps_every_toolbar_button_inside_the_toolbar(cx: &mut TestAp
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -812,12 +768,7 @@ fn the_open_profile_s_menu_turns_every_mod_on_and_off(cx: &mut TestAppContext) {
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let (name, mut off) = package("Owner-ModC", &[]);
   let mut set_enabled = move || {
     std::iter::from_fn(|| sent.try_recv().ok())
@@ -941,12 +892,7 @@ fn installing_a_package_confirms_then_marks_it_installed(cx: &mut TestAppContext
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1050,12 +996,7 @@ fn closing_the_install_modal_any_way_installs_nothing(cx: &mut TestAppContext) {
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1114,12 +1055,7 @@ fn closing_while_an_install_runs_asks_then_cancels_it_and_closes(cx: &mut TestAp
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1226,12 +1162,7 @@ fn the_status_bar_shows_the_running_change_without_moving_the_tabs(cx: &mut Test
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1382,12 +1313,7 @@ fn cancel_and_error_toasts_stay_clear_of_the_status_bar(cx: &mut TestAppContext)
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let profile =
     "A profile whose name runs on long enough to fill the status bar by itself ".repeat(4);
   let mut settings = valheim_settings();
@@ -1482,12 +1408,7 @@ fn the_installed_tab_asks_before_disabling_a_dependency_and_the_disable_can_be_c
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1602,12 +1523,7 @@ fn the_installed_tab_badges_packages_and_updates_one_or_all(cx: &mut TestAppCont
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let profile: Installed = [
     package("Owner-ModB", &[]),
     package("Owner-ModC", &["Owner-ModA"]),
@@ -1676,12 +1592,7 @@ fn the_top_of_the_profile_list_offers_update_all_only_while_updates_wait(cx: &mu
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut updated_mod_d = package("Owner-ModD", &[]);
 
   updated_mod_d.1.version = "2.0.0".to_string();
@@ -1755,12 +1666,7 @@ fn a_version_chosen_in_the_install_modal_is_the_one_installed(cx: &mut TestAppCo
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -1812,12 +1718,7 @@ fn a_pinned_package_is_marked_until_it_is_unpinned(cx: &mut TestAppContext) {
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let (name, mut pinned) = package("Owner-ModD", &[]);
 
   pinned.pinned = true;
@@ -1913,12 +1814,7 @@ fn picking_a_game_and_its_folder_opens_the_game(cx: &mut TestAppContext) {
   let folder = PathBuf::from("/games/Valheim");
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   assert_eq!(sent.try_recv().ok(), Some(Command::LoadSettings));
 
@@ -2006,12 +1902,7 @@ fn picking_a_steam_game_finds_its_folder_with_no_user_action(cx: &mut TestAppCon
   let folder = PathBuf::from("/steam/steamapps/common/Valheim");
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(native_steam_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(native_steam_game()), commands, inbox);
 
   answers
     .unbounded_send(Msg::SettingsLoaded(Ok(Settings::default())))
@@ -2076,12 +1967,7 @@ fn a_steam_game_steam_does_not_have_asks_for_its_folder_saying_why(cx: &mut Test
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(native_steam_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(native_steam_game()), commands, inbox);
 
   answers
     .unbounded_send(Msg::SettingsLoaded(Ok(Settings::default())))
@@ -2138,12 +2024,7 @@ fn a_native_steam_game_shows_its_launch_option_and_launches(cx: &mut TestAppCont
   let line = r#""/data/valheim/steam-wrapper.sh" %command%"#;
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(native_steam_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(native_steam_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -2324,12 +2205,7 @@ fn the_sidebar_picks_names_and_deletes_profiles(cx: &mut TestAppContext) {
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let opened = |profile: &str| Msg::ProfileOpened {
     game: "valheim".to_string(),
     profile: profile.to_string(),
@@ -2582,12 +2458,7 @@ fn a_profile_s_right_click_menu_acts_on_it_and_not_the_current_one(cx: &mut Test
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let changed = |change: ProfileChange| Msg::ProfileChanged {
     game: "valheim".to_string(),
@@ -2766,12 +2637,7 @@ fn the_sidebar_imports_a_profile_from_a_code_or_a_file(cx: &mut TestAppContext) 
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -2841,12 +2707,7 @@ fn selecting_a_package_in_either_tab_shows_its_readme_beside_the_list(cx: &mut T
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_on_find_mods())),
@@ -2934,12 +2795,7 @@ fn the_installed_tab_asks_about_an_uninstall_in_the_modal_without_moving_the_lis
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -3070,12 +2926,7 @@ fn a_refused_uninstall_shows_in_the_modal_and_dismissing_it_clears_it(cx: &mut T
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -3166,12 +3017,7 @@ fn a_row_s_right_click_menu_uninstalls_it_asking_about_its_dependants(cx: &mut T
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -3229,12 +3075,7 @@ fn a_row_s_menu_cannot_uninstall_while_a_change_to_the_profile_runs(cx: &mut Tes
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -3298,12 +3139,7 @@ fn settings_change_the_game_folder_and_save_typed_launch_arguments(cx: &mut Test
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let mut settings = valheim_settings();
   let moved = PathBuf::from("/moved/Valheim");
@@ -3373,12 +3209,7 @@ fn game_screen_on(cx: &mut TestAppContext, host: HostOs) -> AnyWindowHandle {
 
   state.host = Some(host);
 
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
 
   answers
     .unbounded_send(Msg::SettingsLoaded(Ok(valheim_settings())))
@@ -3444,12 +3275,7 @@ fn the_profile_list_holds_the_profiles_and_its_commands_sit_above_it(cx: &mut Te
 
   let (commands, _sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
 
   for msg in [
     Msg::SettingsLoaded(Ok(valheim_settings())),
@@ -3599,12 +3425,7 @@ fn settings_force_a_linux_game_to_run_under_proton(cx: &mut TestAppContext) {
 
   state.host = Some(HostOs::Linux);
 
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, state, commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
 
   answers
@@ -3644,12 +3465,7 @@ fn settings_mark_the_chosen_runtime_as_pressed(cx: &mut TestAppContext) {
 
   state.host = Some(HostOs::Linux);
 
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
 
   answers
     .unbounded_send(Msg::SettingsLoaded(Ok(valheim_settings())))
@@ -3680,12 +3496,7 @@ fn the_saved_appearance_applies_at_start_and_a_new_choice_applies_at_once(cx: &m
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let dark = Settings {
     appearance: Appearance::Dark,
@@ -3740,17 +3551,13 @@ fn the_saved_appearance_applies_at_start_and_a_new_choice_applies_at_once(cx: &m
 
 #[gpui_kit::test]
 fn the_saved_theme_applies_at_start_and_a_new_choice_applies_at_once(cx: &mut TestAppContext) {
+  cx.update(rivet_app::theme::add_fonts);
   cx.update(gpui_kit::init);
   cx.update(rivet_app::theme::init);
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let one_dark = Settings {
     appearance: Appearance::Dark,
@@ -3804,12 +3611,7 @@ fn settings_remove_the_loader_files_launches_copied_into_the_game_folder(cx: &mu
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let proxy = LoaderFile {
     path: PathBuf::from("/games/Valheim/winhttp.dll"),

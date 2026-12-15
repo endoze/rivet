@@ -126,6 +126,9 @@ pub const COVERS: &str = "https://gcdn.thunderstore.io/assets";
 /// How many covers download at once.
 const COVER_DOWNLOADS: usize = 8;
 
+/// How many mod archives download at once.
+const MOD_DOWNLOADS: usize = 4;
+
 /// How long one cover download may take before it is given up.
 const COVER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
@@ -1113,6 +1116,7 @@ fn client(config: &Config, community: &str) -> thunderstore_engine::Result<Thund
     .community(community)
     .cache_dir(&config.cache)
     .user_agent(USER_AGENT)
+    .download_concurrency(MOD_DOWNLOADS)
     .build()
 }
 

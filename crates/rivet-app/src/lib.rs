@@ -5,6 +5,7 @@
 pub mod assets;
 pub mod credits;
 mod icons;
+pub mod images;
 pub mod localize;
 mod modal;
 pub mod palette;

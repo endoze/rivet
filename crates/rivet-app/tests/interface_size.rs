@@ -1,13 +1,13 @@
+mod support;
+
 use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{
-  AnyWindowHandle, AppContext as _, DEFAULT_WINDOW_SIZE, TestAppContext, Window, WindowOptions, px,
-};
-use rivet_app::Shell;
+use gpui_kit::{AnyWindowHandle, AppContext as _, DEFAULT_WINDOW_SIZE, TestAppContext, Window, px};
 use rivet_core::browse::Index;
 use rivet_core::install::DEFAULT_PROFILE;
 use rivet_core::settings::{GameSettings, Settings};
 use rivet_core::{Command, Msg, State};
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 use thunderstore_engine::models::{Package, PackageIndex};
 use thunderstore_engine::profile::launch::HostOs;
@@ -322,12 +322,7 @@ fn open_valheim(
 
   state.host = Some(HostOs::Linux);
 
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
   let settings = Settings {
     last_game: Some("valheim".to_string()),
     interface_size: size,

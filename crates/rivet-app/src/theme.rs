@@ -172,20 +172,24 @@ fn members(family: ThemeFamily) -> (&'static Tokens, &'static Tokens) {
   }
 }
 
-/// Registers the bundled fonts and makes the Default themes the ones the
-/// light and dark appearances load, then reloads the current appearance with
-/// its theme. Call it after `gpui_kit::init`.
+/// Registers the bundled fonts. Call it before `gpui_kit::init`, which
+/// resolves a font and panics when the text system has none.
 ///
 /// # Panics
 ///
 /// If the platform rejects a bundled font.
-pub fn init(cx: &mut App) {
+pub fn add_fonts(cx: &mut App) {
   let fonts = FONTS.iter().map(|font| Cow::Borrowed(*font)).collect();
 
   cx.text_system()
     .add_fonts(fonts)
     .expect("the bundled fonts load");
+}
 
+/// Makes the Default themes the ones the light and dark appearances load,
+/// then reloads the current appearance with its theme. Call it after
+/// `gpui_kit::init`.
+pub fn init(cx: &mut App) {
   let mode = cx.theme().mode;
 
   change(ThemeFamily::Default, mode, cx);

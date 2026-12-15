@@ -1,11 +1,13 @@
+mod support;
+
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext, WindowOptions};
-use rivet_app::Shell;
+use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext};
 use rivet_core::self_update::{Asset, DownloadFailure, Release};
 use rivet_core::settings::{GameSettings, Settings};
 use rivet_core::{Command, Msg, State};
 use std::path::PathBuf;
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 
 const BUILD: &str = "rivet-linux-x86_64";
@@ -84,12 +86,7 @@ fn turning_down_a_newer_rivet_downloads_nothing(cx: &mut TestAppContext) {
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
   let state = running_0_2_0();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
   let settings = Settings {
     update_automatically: true,
     ..Settings::default()
@@ -135,12 +132,7 @@ fn downloading(
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
   let state = running_0_2_0();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
   let settings = Settings {
     update_automatically: true,
     last_game: Some("valheim".to_string()),
@@ -246,12 +238,7 @@ fn settings_check_for_a_newer_rivet_and_its_modal_restarts_into_it(cx: &mut Test
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
   let state = running_0_2_0();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(state, commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, state, commands, inbox);
   let mut drain = move || std::iter::from_fn(|| sent.try_recv().ok()).collect::<Vec<_>>();
   let settings = Settings {
     last_game: Some("valheim".to_string()),

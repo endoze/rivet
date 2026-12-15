@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-exclude = [".worktrees", "vendor"]
+exclude = [".worktrees"]
 
 [workspace.package]
 version = "0.8.2"
@@ -19,16 +19,14 @@ dirs = "7"
 embed-resource = "3"
 fluent-syntax = "0.12"
 futures = "0.3"
-gpui-kit = "=0.9.1"
+gpui-kit = "=1.0.0"
 i18n-embed = { version = "0.16", features = ["fluent-system", "desktop-requester"] }
 i18n-embed-fl = "0.10"
 interprocess = "2.4"
-reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
-# The image client must match the gpui-pre snapshot gpui-kit bundles.
-reqwest_client = { package = "gpui-pre-reqwest-client", version = "=0.3.12" }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "system-proxy"] }
 rust-embed = "8"
-# The same holds for the text system the font test loads into.
-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.12" }
+# The text system the font test loads into must match the gpui gpui-kit pins.
+gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
@@ -54,9 +52,3 @@ debug = false
 inherits = "release"
 lto = "thin"
 strip = true
-
-# gpui's Windows crate precompiles its shaders only when built on Windows. This
-# copy also precompiles them when cross-compiling from Linux. It must match the
-# version gpui-kit pins.
-[patch.crates-io]
-gpui-pre-windows = { path = "vendor/gpui-pre-windows" }

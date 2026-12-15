@@ -262,6 +262,7 @@ fn assert_readable(cx: &mut TestAppContext, family: ThemeFamily, mode: ThemeMode
 
 /// Loads `family`'s theme for `mode` and returns its name.
 fn load(cx: &mut TestAppContext, family: ThemeFamily, mode: ThemeMode) -> SharedString {
+  cx.update(rivet_app::theme::add_fonts);
   cx.update(gpui_kit::init);
   cx.update(rivet_app::theme::init);
   cx.update(|cx| rivet_app::theme::change(family, mode, cx));
