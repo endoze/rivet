@@ -6590,7 +6590,7 @@ dependencies = [
 
 [[package]]
 name = "rivet-app"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "embed-resource",
  "fluent-syntax",
@@ -6613,7 +6613,7 @@ dependencies = [
 
 [[package]]
 name = "rivet-commands"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "base64 0.23.1",
  "futures",
@@ -6632,7 +6632,7 @@ dependencies = [
 
 [[package]]
 name = "rivet-core"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -6642,7 +6642,7 @@ dependencies = [
 
 [[package]]
 name = "rivet-platform"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "dirs 7.0.0",
  "interprocess",
