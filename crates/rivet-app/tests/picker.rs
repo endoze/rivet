@@ -1,12 +1,13 @@
+mod support;
+
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{
-  AnyWindowHandle, AppContext as _, Entity, ScrollDelta, TestAppContext, WindowOptions, point, px,
-};
+use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, ScrollDelta, TestAppContext, point, px};
 use rivet_app::Shell;
 use rivet_core::picker::Step;
 use rivet_core::settings::{GameSettings, PickerLayout, Settings};
 use rivet_core::{Command, Msg, State};
+use support::open_shell;
 use tempfile::TempDir;
 use thunderstore_engine::ecosystem::Ecosystem;
 
@@ -523,12 +524,7 @@ fn open_picker_on(cx: &mut TestAppContext, settings: Settings, ecosystem: Ecosys
 
   let (commands, sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, shell) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(ecosystem), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, shell) = open_shell(cx, State::new(ecosystem), commands, inbox);
 
   answers
     .unbounded_send(Msg::SettingsLoaded(Ok(settings)))

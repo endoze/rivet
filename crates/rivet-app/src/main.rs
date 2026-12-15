@@ -4,8 +4,8 @@ use futures::channel::mpsc::unbounded;
 use futures::stream::select;
 use gpui_kit::component::Theme;
 use gpui_kit::{AppContext as _, WindowOptions};
-use reqwest_client::ReqwestClient;
 use rivet_app::Shell;
+use rivet_app::images::ImageClient;
 use rivet_commands::handoff::{self, Endpoint, Start};
 use rivet_core::handoff::Request;
 use rivet_core::self_update::platform_asset;
@@ -73,11 +73,11 @@ fn main() {
   gpui_kit::application()
     .with_assets(rivet_app::assets::Assets)
     .run(move |cx| {
+      rivet_app::theme::add_fonts(cx);
       gpui_kit::init(cx);
       rivet_app::theme::init(cx);
 
-      let images =
-        ReqwestClient::user_agent(rivet_commands::USER_AGENT).expect("the image HTTP client");
+      let images = ImageClient::new(rivet_commands::USER_AGENT).expect("the image HTTP client");
 
       cx.set_http_client(Arc::new(images));
 
@@ -109,12 +109,21 @@ fn main() {
         ..WindowOptions::default()
       };
 
-      gpui_kit::open_window(options, cx, |window, cx| {
+      let opening = gpui_kit::open_window(options, cx, |window, cx| {
         Theme::sync_system_appearance(Some(window), cx);
 
         cx.new(|cx| Shell::new(state, commands, select(inbox, handed), window, cx))
+      });
+
+      // Only closing the window releases the endpoint, so a window that never
+      // opens has to end the process, or later launches hand off to it.
+      cx.spawn(async move |cx| {
+        if let Err(error) = opening.await {
+          eprintln!("failed to open the window: {error:#}");
+          cx.update(|cx| cx.quit());
+        }
       })
-      .expect("failed to open window");
+      .detach();
     });
 }
 

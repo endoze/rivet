@@ -1,15 +1,15 @@
+mod support;
+
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded};
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{
-  AnyWindowHandle, AppContext as _, ScrollDelta, TestAppContext, WindowOptions, point, px,
-};
-use rivet_app::Shell;
+use gpui_kit::{AnyWindowHandle, AppContext as _, ScrollDelta, TestAppContext, point, px};
 use rivet_core::browse::Index;
 use rivet_core::handoff::Request;
 use rivet_core::install::DEFAULT_PROFILE;
 use rivet_core::install_link::{Claim, InstallLink};
 use rivet_core::settings::{GameSettings, Settings};
 use rivet_core::{Command, Msg, State};
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 use thunderstore_engine::models::{Package, PackageIndex};
 use thunderstore_engine::test_support::index_json;
@@ -76,12 +76,7 @@ fn valheim_open(
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let settings = Settings {
     last_game: Some("valheim".to_string()),
     games: [("valheim".to_string(), GameSettings::new("/games/Valheim"))].into(),

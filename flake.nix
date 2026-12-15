@@ -63,9 +63,51 @@
           llvmPackages.llvm
           cmake
           nasm
-          # Compiles gpui's shaders for a release build; see vendor/gpui-pre-windows.
-          vkd3d
+          windowsShaders
         ];
+
+        # Compiles the Windows shaders of the gpui this checkout locks into the
+        # directory given as $1, writing only files whose bytes changed.
+        windowsShaders = pkgs.writeShellApplication {
+          name = "windows-shaders";
+          runtimeInputs = [ windowsToolchain pkgs.jq pkgs.vkd3d pkgs.coreutils pkgs.diffutils ];
+          text = ''
+            # gpui's renderer embeds precompiled shaders and fxc.exe only runs
+            # on Windows, so vkd3d compiles them from the renderer's HLSL. The
+            # modules are the ones its build script copies from GPUI_SHADERS_DIR.
+            # The build script reruns when any file there changes, rebuilding
+            # gpui and Rivet, so unchanged shaders are left untouched.
+            out="''${1:?usage: windows-shaders <output directory>}"
+            renderer="$(cargo metadata --format-version 1 \
+              | jq -r '.packages[] | select(.name == "gpui_renderer_d3d11") | .manifest_path')"
+            source="''${renderer%/*}/src/shaders.hlsl"
+            scratch="$(mktemp -d)"
+            trap 'rm -rf "$scratch"' EXIT
+
+            mkdir -p "$out"
+
+            for module in quad opaque_quad shadow path_tile underline monochrome_sprite subpixel_sprite polychrome_sprite; do
+              for stage in vertex:vs fragment:ps; do
+                name="''${module}_''${stage#*:}.cso"
+                vkd3d-compiler -x hlsl -b dxbc-tpf -p "''${stage#*:}_4_1" -e "''${module}_''${stage%:*}" \
+                  --strip-debug -o "$scratch/$name" "$source"
+
+                if ! cmp -s "$scratch/$name" "$out/$name"; then
+                  mv "$scratch/$name" "$out/$name"
+                fi
+              done
+            done
+          '';
+        };
+
+        # Points gpui's renderer at shaders compiled for the locked gpui. With
+        # GPUI_SHADERS_DIR set, every Windows build copies from it, debug ones
+        # too, so it is filled before any build. A shell left open across a
+        # gpui update needs re-entering to recompile them.
+        windowsShadersSetup = ''
+          export GPUI_SHADERS_DIR="$PWD/target/gpui-shaders"
+          windows-shaders "$GPUI_SHADERS_DIR"
+        '';
 
         # Builds Rivet for Windows and runs it in a local Windows VM, reached
         # over SSH at localhost (quickemu forwards port 22220 to the VM's SSH
@@ -85,6 +127,7 @@
             # The VM's host key changes whenever it is rebuilt.
             opts=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR)
 
+            ${windowsShadersSetup}
             cargo xwin build -p rivet-app --release --target ${windowsTarget}
 
             ssh -p "$port" "''${opts[@]}" "$host" 'taskkill /im rivet.exe /f' >/dev/null 2>&1 || true
@@ -157,9 +200,14 @@
           # Rivet needs neither .NET nor a browser engine, and their install
           # prompts would block a fresh prefix waiting on a click.
           WINEDLLOVERRIDES = "mscoree,mshtml=";
-          # A project-local Wine prefix keeps ~/.wine untouched.
+          # A project-local Wine prefix keeps ~/.wine untouched. stdenv sets
+          # RC=windres, which makes gpui and Rivet each embed a COFF resource
+          # object, and lld-link accepts only one; unset, embed-resource uses
+          # llvm-rc, whose .res files lld-link merges.
           shellHook = ''
+            unset RC
             export WINEPREFIX="$PWD/target/wine"
+            ${windowsShadersSetup}
           '';
         };
 

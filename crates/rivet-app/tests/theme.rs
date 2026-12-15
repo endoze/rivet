@@ -269,6 +269,7 @@ fn the_bundled_fonts_load_without_any_system_font() {
   let no_system_fonts = Arc::new(CosmicTextSystem::new_without_system_fonts("no fallback"));
   let cx = TestAppContext::build_with_text_system(TestDispatcher::new(0), None, no_system_fonts);
 
+  cx.update(theme::add_fonts);
   cx.update(gpui_kit::init);
   cx.update(theme::init);
 
@@ -393,6 +394,7 @@ fn with_theme(
   mode: ThemeMode,
   check: impl FnOnce(&App),
 ) {
+  cx.update(theme::add_fonts);
   cx.update(gpui_kit::init);
   cx.update(theme::init);
   cx.update(|cx| theme::change(family, mode, cx));

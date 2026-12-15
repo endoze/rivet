@@ -127,18 +127,34 @@ impl Shell {
       }
 
       match wanted {
-        Some(Modal::Closing) => window.open_dialog(cx, closing(shell)),
-        Some(Modal::Naming) => window.open_dialog(cx, naming(shell, input)),
-        Some(Modal::Deleting) => window.open_dialog(cx, deleting(shell)),
+        Some(Modal::Closing) => {
+          window.open_dialog(cx, closing(shell));
+        }
+        Some(Modal::Naming) => {
+          window.open_dialog(cx, naming(shell, input));
+        }
+        Some(Modal::Deleting) => {
+          window.open_dialog(cx, deleting(shell));
+        }
         Some(Modal::Importing) => {
           code.update(cx, |code, cx| code.set_value("", window, cx));
           window.open_dialog(cx, importing(shell, code, input));
         }
-        Some(Modal::Installing) => window.open_dialog(cx, installing(shell)),
-        Some(Modal::Linking) => window.open_dialog(cx, linking(shell)),
-        Some(Modal::Pending) => window.open_dialog(cx, pending(shell)),
-        Some(Modal::Updating) => window.open_dialog(cx, updating(shell)),
-        Some(Modal::R2modman) => window.open_dialog(cx, r2modman(shell)),
+        Some(Modal::Installing) => {
+          window.open_dialog(cx, installing(shell));
+        }
+        Some(Modal::Linking) => {
+          window.open_dialog(cx, linking(shell));
+        }
+        Some(Modal::Pending) => {
+          window.open_dialog(cx, pending(shell));
+        }
+        Some(Modal::Updating) => {
+          window.open_dialog(cx, updating(shell));
+        }
+        Some(Modal::R2modman) => {
+          window.open_dialog(cx, r2modman(shell));
+        }
         None => {}
       }
     });

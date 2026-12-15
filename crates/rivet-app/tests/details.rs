@@ -1,14 +1,14 @@
+mod support;
+
 use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use gpui_kit::component::WindowExt as _;
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{
-  AnyWindowHandle, AppContext as _, TestAppContext, Window, WindowOptions, point, px,
-};
-use rivet_app::Shell;
+use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext, Window, point, px};
 use rivet_core::browse::Index;
 use rivet_core::install::{DEFAULT_PROFILE, InstalledPackage};
 use rivet_core::settings::{GameSettings, Settings};
 use rivet_core::{Command, Msg, State};
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 use thunderstore_engine::models::{Package, PackageIndex};
 
@@ -355,12 +355,7 @@ fn open_game(
 
   let (commands, sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let settings = Settings {
     last_game: Some(game.to_string()),
     games: [(

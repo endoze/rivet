@@ -1,12 +1,15 @@
 //! The interface's language. Alone in its own test binary, since the
 //! language is global to the process and would change other tests' text.
 
+mod support;
+
 use futures::channel::mpsc::unbounded;
 use gpui_kit::test::TestWindowExt as _;
-use gpui_kit::{AppContext as _, TestAppContext, WindowOptions};
-use rivet_app::{Shell, localize, text};
+use gpui_kit::{AppContext as _, TestAppContext};
+use rivet_app::{localize, text};
 use rivet_core::settings::{GameSettings, Language, Settings};
 use rivet_core::{Command, Msg, State};
+use support::open_shell;
 use thunderstore_engine::ecosystem::Ecosystem;
 
 fn one_game() -> Ecosystem {
@@ -36,12 +39,7 @@ fn choosing_spanish_in_settings_saves_it_and_shows_the_interface_in_spanish(
 
   let (commands, mut sent) = unbounded::<Command>();
   let (answers, inbox) = unbounded::<Msg>();
-  let (window, _) = cx.update(|cx| {
-    gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
-      cx.new(|cx| Shell::new(State::new(one_game()), commands, inbox, window, cx))
-    })
-    .expect("open test window")
-  });
+  let (window, _) = open_shell(cx, State::new(one_game()), commands, inbox);
   let settings = Settings {
     language: Language::English,
     last_game: Some("valheim".to_string()),
