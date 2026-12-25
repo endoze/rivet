@@ -41,7 +41,7 @@
         # shells, CI and the releases. The hash is of that release's channel
         # manifest, so it changes with the version there.
         toolchainFile = ./rust-toolchain.toml;
-        channelHash = "sha256-MFHoWVcPZKjFrLnQnodCXbUsfZcofGfo9tV9fTTvklg=";
+        channelHash = "sha256-t1CsQqHaN+T3yycrJ5JtzP14MqXFAuxXBqS7nG4fRB8=";
         rustToolchain = fenix.packages.${system}.fromToolchainFile {
           file = toolchainFile;
           sha256 = channelHash;
