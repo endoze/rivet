@@ -21,7 +21,7 @@ x86_64-pc-windows-msvc = "windows-latest"
 # installs no apt packages in a container; .github/build-setup.yml does.
 [dist.github-custom-runners.x86_64-unknown-linux-gnu]
 runner = "ubuntu-latest"
-container = { image = "rust:1.100-bookworm", host = "x86_64-unknown-linux-gnu" }
+container = { image = "rust:1.101-bookworm", host = "x86_64-unknown-linux-gnu" }
 
 [dist.github-action-commits]
 "actions/checkout" = "3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"
